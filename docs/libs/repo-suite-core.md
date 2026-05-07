@@ -16,6 +16,9 @@ REPO Suite Core is the shared library for the mod suite. It should provide commo
 - Valuable tracker
 - Upgrade state tracker
 - Ping target detector
+- Zone detector
+- Compatibility checker
+- Performance guard
 - Debug and compatibility overlay
 - Failed-hook warnings
 - Known conflicting mod warnings

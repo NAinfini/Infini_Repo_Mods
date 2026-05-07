@@ -1,0 +1,27 @@
+# Inventory / Carry QoL
+
+## Goal
+
+Add configurable carry and inventory quality-of-life features without breaking multiplayer state.
+
+## Features
+
+- Configurable inventory slots
+- Optional head-in-inventory support
+- Configurable carry restrictions
+- Multiplayer-safe inventory sync rules
+- Late-join inventory state handling where possible
+
+## Core Dependencies
+
+- Player registry
+- Network sync helpers
+- Host config sync
+- Suite logger
+
+## Design Rules
+
+- Inventory changes must be authoritative and synced.
+- Do not guess inventory state for late joiners.
+- Balance-changing options must be configurable.
+- Log inventory sync mismatches in debug mode.

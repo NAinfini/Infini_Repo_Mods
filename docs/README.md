@@ -19,9 +19,14 @@ This directory tracks the shared library and mod ideas for the R.E.P.O. mod suit
 - [Shared Team Upgrades](mods/shared-team-upgrades.md)
 - [Ping System](mods/ping-system.md)
 - [Safe Zone Protection](mods/safe-zone-protection.md)
-- [Team Economy HUD](mods/team-economy-hud.md)
+- [Team Status HUD](mods/team-status-hud.md)
 - [Spectator Tools](mods/spectator-tools.md)
 - [Performance Guard](mods/performance-guard.md)
+- [Extraction Control](mods/extraction-control.md)
+- [Shop Improvements](mods/shop-improvements.md)
+- [Inventory / Carry QoL](mods/inventory-carry-qol.md)
+- [Flashlight QoL](mods/flashlight-qol.md)
+- [Death Chat](mods/death-chat.md)
 
 ## Suite Rules
 

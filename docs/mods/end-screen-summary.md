@@ -14,6 +14,8 @@ Show a level-end summary with reliable per-player stats and no guessed attributi
 - Deaths per player
 - Damage taken per player
 - Valuable count per player or team, depending on attribution reliability
+- Extraction history
+- Remaining extractable value, if detectable
 - Optional team totals for value lost or extracted value if useful
 
 ## Core Dependencies
@@ -22,6 +24,7 @@ Show a level-end summary with reliable per-player stats and no guessed attributi
 - Valuable tracker
 - Enemy damage attribution hooks
 - Death/damage hooks
+- Extraction state tracking
 - Suite logger
 
 ## Design Rules
@@ -30,4 +33,5 @@ Show a level-end summary with reliable per-player stats and no guessed attributi
 - If a stat cannot be attributed reliably, show it as team-level or mark it unsupported during development.
 - Reset stats at level start.
 - Finalize stats at extraction or level completion.
+- Remaining extractable value must be marked as estimated or known-only unless the game exposes a reliable total.
 - Log missing hooks clearly.

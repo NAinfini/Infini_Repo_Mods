@@ -10,6 +10,7 @@ Detect risky mod behavior, duplicate modules, failed hooks, and compatibility pr
 - Detect known conflicting mods
 - Warn on failed hooks
 - Warn on expensive fallback behavior
+- Copyable debug report with suite/game/BepInEx versions, module state, and recent logs
 - Debug overlay for players, carts, valuables, upgrades, pings, and network sync
 - Clear errors instead of silent degradation
 
@@ -26,3 +27,9 @@ Detect risky mod behavior, duplicate modules, failed hooks, and compatibility pr
 - Debug tools should be easy to disable.
 - Do not run expensive diagnostics continuously.
 - Prefer startup checks and on-demand debug reports.
+
+## Implemented Slice
+
+- `Enabled`: toggles startup diagnostics and debug report copy support.
+- `CopyDebugReportKey`: copies the current debug report to the system clipboard. Default: `F8`.
+- Debug reports include enabled modules, disabled modules with reasons, recent logs, and warning/error counts.

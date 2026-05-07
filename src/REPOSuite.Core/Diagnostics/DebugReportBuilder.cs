@@ -8,6 +8,7 @@ namespace REPOSuite.Core.Diagnostics;
 public sealed class DebugReportBuilder
 {
     private readonly List<string> _enabledModules = new();
+    private readonly List<string> _disabledModules = new();
     private SuiteLogger? _logger;
     private string _suiteVersion = "unknown";
     private string _gameVersion = "unknown";
@@ -36,6 +37,17 @@ public sealed class DebugReportBuilder
         if (!string.IsNullOrWhiteSpace(moduleName))
         {
             _enabledModules.Add(moduleName.Trim());
+        }
+
+        return this;
+    }
+
+    public DebugReportBuilder WithDisabledModule(string moduleName, string reason)
+    {
+        if (!string.IsNullOrWhiteSpace(moduleName))
+        {
+            var normalizedReason = string.IsNullOrWhiteSpace(reason) ? "No reason provided." : reason.Trim();
+            _disabledModules.Add($"{moduleName.Trim()}: {normalizedReason}");
         }
 
         return this;
@@ -70,9 +82,42 @@ public sealed class DebugReportBuilder
         }
 
         builder.AppendLine();
+        builder.AppendLine("Disabled Modules:");
+
+        if (_disabledModules.Count == 0)
+        {
+            builder.AppendLine("- none");
+        }
+        else
+        {
+            foreach (var module in _disabledModules)
+            {
+                builder.AppendLine($"- {module}");
+            }
+        }
+
+        builder.AppendLine();
         builder.AppendLine("Recent Logs:");
 
         var entries = _logger?.GetRecentEntries() ?? Array.Empty<SuiteLogEntry>();
+        var warnings = 0;
+        var errors = 0;
+
+        foreach (var entry in entries)
+        {
+            if (entry.Level == SuiteLogLevel.Warning)
+            {
+                warnings++;
+            }
+            else if (entry.Level == SuiteLogLevel.Error)
+            {
+                errors++;
+            }
+        }
+
+        builder.AppendLine($"Warnings: {warnings}");
+        builder.AppendLine($"Errors: {errors}");
+
         if (entries.Count == 0)
         {
             builder.AppendLine("- none");

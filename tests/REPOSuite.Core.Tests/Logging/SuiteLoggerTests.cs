@@ -72,4 +72,34 @@ public sealed class SuiteLoggerTests
         Assert.Contains("- End Screen Summary", report, StringComparison.Ordinal);
         Assert.Contains("[Hooks] ERROR Enemy damage hook was not found.", report, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void DebugReportIncludesWarningsAndErrorsSummary()
+    {
+        var logger = new SuiteLogger(SuiteLogLevel.Trace, capacity: 10);
+        logger.Info("Core", "started");
+        logger.Warning("PerformanceGuard", "Duplicate module descriptor detected.");
+        logger.Error("Hooks", "Extraction hook failed.");
+
+        var report = new DebugReportBuilder()
+            .WithLogger(logger)
+            .Build();
+
+        Assert.Contains("Warnings: 1", report, StringComparison.Ordinal);
+        Assert.Contains("Errors: 1", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DebugReportIncludesDisabledModulesWithReasons()
+    {
+        var report = new DebugReportBuilder()
+            .WithEnabledModule("Health Regen")
+            .WithDisabledModule("Late Join", "Waiting for verified R.E.P.O. 0.4 gameplay hooks.")
+            .Build();
+
+        Assert.Contains("Enabled Modules:", report, StringComparison.Ordinal);
+        Assert.Contains("- Health Regen", report, StringComparison.Ordinal);
+        Assert.Contains("Disabled Modules:", report, StringComparison.Ordinal);
+        Assert.Contains("- Late Join: Waiting for verified R.E.P.O. 0.4 gameplay hooks.", report, StringComparison.Ordinal);
+    }
 }

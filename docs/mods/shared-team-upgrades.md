@@ -33,3 +33,11 @@ Share team upgrades consistently and sync upgrade state for late joiners.
 - Send upgrade sync only when state changes, a player joins, or a level loads.
 - Prevent duplicate upgrade application.
 - Log mismatched player upgrade state in debug mode.
+
+## Implemented Slice
+
+- Core team upgrade state tracker records upgrade levels by upgrade key.
+- Duplicate purchase/application events are ignored by event id.
+- Host snapshots merge by highest known level to support run recovery and late-join sync.
+- Snapshot serialization is deterministic for network sync.
+- Live upgrade application hooks are not implemented yet; each upgrade type must be verified before shared effects are applied.

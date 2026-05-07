@@ -60,6 +60,18 @@ Implemented gameplay modules:
 
 Other gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
 
+## Infini Package Layout
+
+The repo is moving toward individual Thunderstore packages under the Infini series:
+
+- `InfiniCore`: shared required dependency.
+- `InfiniHealthRegen`: standalone health regeneration mod.
+- `InfiniStaminaRegen`: standalone stamina regeneration mod.
+
+Package metadata lives in `packaging/<PackageName>/`. Individual mod projects live in `src/mods/<PackageName>/`.
+
+The existing `REPOSuite.Plugin` remains as a development bundle while each implemented module is split into a standalone `Infini*` package.
+
 ## Build
 
 Requirements:

@@ -48,6 +48,17 @@ public sealed class TeamUpgradeState
             .Select(pair => new TeamUpgradeLevel(pair.Key, pair.Value)));
     }
 
+    public string CreateSummary()
+    {
+        var snapshot = CreateSnapshot();
+        if (snapshot.Levels.Count == 0)
+        {
+            return "none";
+        }
+
+        return string.Join(", ", snapshot.Levels.Select(level => $"{level.UpgradeKey}:{level.Level}"));
+    }
+
     public static string NormalizeUpgradeKey(string upgradeKey)
     {
         return string.IsNullOrWhiteSpace(upgradeKey) ? "unknown" : upgradeKey.Trim();

@@ -15,9 +15,8 @@ public sealed class InfiniDeathChatPlugin : BaseUnityPlugin
     private void Awake()
     {
         Config.Bind("InfiniDeathChat", "Enabled", true, "Enable verified death chat behavior.");
-        Config.Bind("InfiniDeathChat", "AllowDeadVoice", false, "Reserved until Photon Voice routing for dead players is verified.");
         InfiniCorePlugin.SharedLogger.Info(
             PluginName,
-            "R.E.P.O. 0.4 already permits text chat for disabled players through ChatManager; voice routing is intentionally not patched yet.");
+            "R.E.P.O. 0.4 already permits text chat for disabled players through ChatManager. No voice routing patches are installed.");
     }
 }

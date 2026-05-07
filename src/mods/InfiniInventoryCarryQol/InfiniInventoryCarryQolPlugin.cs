@@ -22,6 +22,6 @@ public sealed class InfiniInventoryCarryQolPlugin : BaseUnityPlugin
         var policy = new InventoryCarryPolicy(enabled.Value, slots.Value, allowHeadInventory.Value);
         InfiniCorePlugin.SharedLogger.Warning(
             PluginName,
-            $"Inventory runtime patching is disabled. Policy preview: slots={policy.ResolveSlotCount(3)}, headInventory={policy.CanStoreDeathHead()}.");
+            $"Inventory runtime patching is disabled. Policy preview: {policy.CreateReport(originalSlots: 3)}.");
     }
 }

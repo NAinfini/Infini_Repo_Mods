@@ -27,7 +27,8 @@ public sealed class InfiniSharedTeamUpgradesPlugin : BaseUnityPlugin
 
         _harmony = new Harmony(PluginGuid);
         _harmony.PatchAll(typeof(InfiniSharedTeamUpgradesPlugin).Assembly);
-        InfiniCorePlugin.SharedLogger.Info(PluginName, $"{PluginName} loaded.");
+        TryMergeHostSnapshot();
+        InfiniCorePlugin.SharedLogger.Info(PluginName, $"{PluginName} loaded. Known upgrades: {State.CreateSummary()}.");
     }
 
     private void OnDestroy()
@@ -49,7 +50,22 @@ public sealed class InfiniSharedTeamUpgradesPlugin : BaseUnityPlugin
         }
 
         PublishSnapshot();
-        InfiniCorePlugin.SharedLogger.Info(PluginName, $"Recorded team upgrade {upgradeKey} level {State.GetLevel(upgradeKey)}.");
+        InfiniCorePlugin.SharedLogger.Info(PluginName, $"Recorded team upgrade {upgradeKey} level {State.GetLevel(upgradeKey)}. Snapshot: {State.CreateSummary()}.");
+    }
+
+    private static void TryMergeHostSnapshot()
+    {
+        if (PhotonNetwork.CurrentRoom?.CustomProperties is null)
+        {
+            return;
+        }
+
+        if (!PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(UpgradeSnapshotProperty, out var serialized) || serialized is not string snapshotText)
+        {
+            return;
+        }
+
+        State.MergeFromHost(TeamUpgradeSnapshotSerializer.Deserialize(snapshotText));
     }
 
     private static void PublishSnapshot()

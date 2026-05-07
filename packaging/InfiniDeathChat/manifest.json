@@ -2,7 +2,7 @@
   "name": "InfiniDeathChat",
   "version_number": "0.1.0",
   "website_url": "https://github.com/nainf/REPO_EndScreen",
-  "description": "Death chat diagnostics; text chat is already supported, voice routing is reserved.",
+  "description": "Verified disabled-player text chat status for R.E.P.O.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "nainf-InfiniCore-0.1.0"

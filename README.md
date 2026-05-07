@@ -71,7 +71,7 @@ Runtime-implemented modules:
 
 Diagnostic / reserved packages:
 
-- Death Chat: text chat is already supported by R.E.P.O.; dead voice routing is reserved.
+- Death Chat: text chat is already supported by R.E.P.O.; voice routing is out of scope.
 - Inventory / Carry QoL: policy/config package is buildable; live inventory sync patches are reserved.
 - Late Join: package is buildable; live host-state sync is reserved.
 
@@ -97,7 +97,7 @@ The repo is moving toward individual Thunderstore packages under the Infini seri
 - `InfiniShrinkCart`: standalone smooth valuable scaling and Cart Guard mod.
 - `InfiniPingSystem`: standalone built-in item Ping Plus mod.
 - `InfiniSpectatorTools`: standalone spectator name and camera tuning helpers.
-- `InfiniDeathChat`: standalone diagnostic package; text chat is already allowed by the game, voice routing is reserved.
+- `InfiniDeathChat`: standalone verified text-chat status package; voice routing is out of scope.
 - `InfiniInventoryCarryQol`: standalone diagnostic package for inventory policy; live sync patches are reserved.
 - `InfiniLateJoin`: standalone diagnostic package; late-join runtime patching is reserved.
 - `InfiniTeamStatusHud`: standalone compact known-state HUD package.

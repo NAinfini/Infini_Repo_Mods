@@ -46,4 +46,25 @@ public sealed class PingPolicyTests
         Assert.Equal(5f, overridden.Frequency);
         Assert.Equal(6f, overridden.Duration);
     }
+
+    [Fact]
+    public void ResolveVisualCanClampConfiguredValuesToSafeMaximums()
+    {
+        var enabled = new PingPolicy(isEnabled: true, cooldownSeconds: 1, durationSeconds: 5, range: 100);
+
+        var visual = enabled.ResolveVisual(
+            originalAmount: 1f,
+            originalFrequency: 2f,
+            originalDuration: 3f,
+            configuredAmount: 20f,
+            configuredFrequency: 40f,
+            configuredDuration: 60f,
+            maxAmount: 10f,
+            maxFrequency: 25f,
+            maxDuration: 15f);
+
+        Assert.Equal(10f, visual.Amount);
+        Assert.Equal(25f, visual.Frequency);
+        Assert.Equal(15f, visual.Duration);
+    }
 }

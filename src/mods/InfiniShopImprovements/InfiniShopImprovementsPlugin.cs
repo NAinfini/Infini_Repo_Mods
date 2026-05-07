@@ -75,6 +75,7 @@ public sealed class InfiniShopImprovementsPlugin : BaseUnityPlugin
         }
 
         PurchaseHistory.RecordAdded(GetItemName(itemAttributes));
+        InfiniCorePlugin.SharedLogger.Info(PluginName, $"Shop list updated: {PurchaseHistory.CreateSummary()}.");
     }
 
     internal static void RecordRemoved(ItemAttributes itemAttributes)
@@ -85,6 +86,7 @@ public sealed class InfiniShopImprovementsPlugin : BaseUnityPlugin
         }
 
         PurchaseHistory.RecordRemoved(GetItemName(itemAttributes));
+        InfiniCorePlugin.SharedLogger.Info(PluginName, $"Shop list updated: {PurchaseHistory.CreateSummary()}.");
     }
 
     private static ShopImprovementPolicy CreatePolicy(int stockOverride)

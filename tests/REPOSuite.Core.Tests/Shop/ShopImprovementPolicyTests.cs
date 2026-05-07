@@ -40,4 +40,30 @@ public sealed class ShopImprovementPolicyTests
 
         Assert.Equal(1, history.GetCount("Health Pack"));
     }
+
+    [Fact]
+    public void PurchaseHistorySnapshotNormalizesAndSortsItems()
+    {
+        var history = new ShopPurchaseHistory();
+
+        history.RecordAdded("  Upgrade B  ");
+        history.RecordAdded("Health Pack");
+        history.RecordAdded("Health Pack");
+
+        var snapshot = history.CreateSnapshot();
+
+        Assert.Collection(
+            snapshot,
+            entry =>
+            {
+                Assert.Equal("Health Pack", entry.ItemName);
+                Assert.Equal(2, entry.Count);
+            },
+            entry =>
+            {
+                Assert.Equal("Upgrade B", entry.ItemName);
+                Assert.Equal(1, entry.Count);
+            });
+        Assert.Equal("Health Pack:2, Upgrade B:1", history.CreateSummary());
+    }
 }

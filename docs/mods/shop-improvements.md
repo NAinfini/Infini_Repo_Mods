@@ -31,6 +31,7 @@ Improve shop readability, configuration, and multiplayer state consistency.
 
 - Core policy for explicit stock overrides and upgrade price multiplier.
 - Purchase history tracker counts shopping-list additions/removals by item name.
+- Purchase history can emit sorted diagnostic summaries such as `Health Pack:2, Upgrade B:1`.
 - Configurable `ItemStockOverride`, `UpgradeStockOverride`, and `HealthPackStockOverride` apply before `ShopManager.ShopInitialize()`.
 - Configurable `UpgradePriceMultiplier` applies after `ShopManager.UpgradeValueGet()`.
 - Purchase history currently records locally for diagnostics groundwork; network sync is not implemented yet.

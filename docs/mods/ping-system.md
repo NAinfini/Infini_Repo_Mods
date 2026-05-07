@@ -41,5 +41,7 @@ Add a lightweight, networked ping system for communication and object marking.
 ## Implemented Slice
 
 - Core ping policy handles enabled state, cooldown, duration, and range.
+- Core ping visuals clamp configured amount, frequency, and duration to explicit safety caps.
 - `InfiniPingSystem` patches the game's verified built-in `ItemEquippable.SendPing` path to make item pings more visible/configurable.
+- `InfiniPingSystem` exposes `MaxItemPingAmount`, `MaxItemPingFrequency`, and `MaxItemPingDuration` safety caps.
 - Ground, enemy, door, cart, extraction, radial wheel, and custom networked ping UI are not implemented yet.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace REPOSuite.Core.Shop;
 
@@ -22,6 +23,25 @@ public sealed class ShopPurchaseHistory
     public int GetCount(string itemName)
     {
         return _counts.TryGetValue(NormalizeItemName(itemName), out var count) ? count : 0;
+    }
+
+    public IReadOnlyList<ShopPurchaseHistoryEntry> CreateSnapshot()
+    {
+        return _counts
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => new ShopPurchaseHistoryEntry(pair.Key, pair.Value))
+            .ToArray();
+    }
+
+    public string CreateSummary()
+    {
+        var snapshot = CreateSnapshot();
+        if (snapshot.Count == 0)
+        {
+            return "none";
+        }
+
+        return string.Join(", ", snapshot.Select(entry => $"{entry.ItemName}:{entry.Count}"));
     }
 
     private static string NormalizeItemName(string itemName)

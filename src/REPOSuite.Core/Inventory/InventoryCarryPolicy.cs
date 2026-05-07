@@ -31,4 +31,9 @@ public sealed class InventoryCarryPolicy
     {
         return IsEnabled && AllowHeadInventory;
     }
+
+    public string CreateReport(int originalSlots)
+    {
+        return $"enabled={IsEnabled}, slots={ResolveSlotCount(originalSlots)}, headInventory={CanStoreDeathHead()}";
+    }
 }

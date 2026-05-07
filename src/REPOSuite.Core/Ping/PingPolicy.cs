@@ -38,17 +38,45 @@ public sealed class PingPolicy
         float configuredFrequency,
         float configuredDuration)
     {
+        return ResolveVisual(
+            originalAmount,
+            originalFrequency,
+            originalDuration,
+            configuredAmount,
+            configuredFrequency,
+            configuredDuration,
+            float.MaxValue,
+            float.MaxValue,
+            float.MaxValue);
+    }
+
+    public PingVisualSettings ResolveVisual(
+        float originalAmount,
+        float originalFrequency,
+        float originalDuration,
+        float configuredAmount,
+        float configuredFrequency,
+        float configuredDuration,
+        float maxAmount,
+        float maxFrequency,
+        float maxDuration)
+    {
         if (!IsEnabled)
         {
             return new PingVisualSettings(
-                Math.Max(0, originalAmount),
-                Math.Max(0, originalFrequency),
-                Math.Max(0, originalDuration));
+                Clamp(originalAmount, maxAmount),
+                Clamp(originalFrequency, maxFrequency),
+                Clamp(originalDuration, maxDuration));
         }
 
         return new PingVisualSettings(
-            Math.Max(0, configuredAmount),
-            Math.Max(0, configuredFrequency),
-            Math.Max(0, configuredDuration));
+            Clamp(configuredAmount, maxAmount),
+            Clamp(configuredFrequency, maxFrequency),
+            Clamp(configuredDuration, maxDuration));
+    }
+
+    private static float Clamp(float value, float max)
+    {
+        return Math.Min(Math.Max(0, value), Math.Max(0, max));
     }
 }

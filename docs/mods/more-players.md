@@ -25,3 +25,9 @@ Support larger lobbies while keeping lobby state, UI, and join behavior understa
 - Warn if another lobby-size mod is installed.
 - Log join failures with actionable context.
 - Do not hide lobby errors behind silent retries.
+
+## Implemented Slice
+
+- Core policy resolves configured player cap with a hard limit.
+- Compatibility message explicitly says everyone should install the same lobby-size mod.
+- Live lobby cap patching is not implemented yet.

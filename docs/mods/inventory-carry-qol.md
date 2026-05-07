@@ -25,3 +25,9 @@ Add configurable carry and inventory quality-of-life features without breaking m
 - Do not guess inventory state for late joiners.
 - Balance-changing options must be configurable.
 - Log inventory sync mismatches in debug mode.
+
+## Implemented Slice
+
+- Core policy resolves configured inventory slot count.
+- Core policy gates death-head inventory support behind an explicit toggle.
+- Live inventory slot and sync patches are not implemented yet.

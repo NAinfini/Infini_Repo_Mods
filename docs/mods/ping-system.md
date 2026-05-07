@@ -37,3 +37,8 @@ Add a lightweight, networked ping system for communication and object marking.
 - Object-following pings must stop cleanly when the object despawns.
 - Door pings should show door state if detectable.
 - Cooldowns should prevent network spam.
+
+## Implemented Slice
+
+- Core ping policy handles enabled state, cooldown, duration, and range.
+- Live target detection, network events, and ping UI are not implemented yet.

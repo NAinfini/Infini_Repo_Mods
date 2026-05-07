@@ -26,3 +26,8 @@ Improve spectator information and camera usability after a player dies.
 - Keep UI readable and optional.
 - Do not expose hidden information unless explicitly configured.
 - Log spectator target failures in debug mode.
+
+## Implemented Slice
+
+- Core spectator target cycler supports next/previous target wrapping.
+- Live spectator camera/UI patches are not implemented yet.

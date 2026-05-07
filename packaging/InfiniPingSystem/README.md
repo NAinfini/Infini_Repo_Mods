@@ -1,5 +1,7 @@
 # InfiniPingSystem
 
-Team ping improvements.
+Configurable visibility for R.E.P.O.'s built-in item ping.
+
+This package patches the verified `ItemEquippable.SendPing` path. Ground, enemy, door, cart, extraction, radial wheel, and custom networked ping UI are reserved until safe target detection and network events are verified.
 
 Requires `InfiniCore`.

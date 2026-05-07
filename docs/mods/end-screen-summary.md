@@ -4,12 +4,12 @@
 
 Show a level-end summary with reliable per-player stats and no guessed attribution.
 
-## Features
+## Target Features
 
 - Time spent in level
 - Enemies killed per player
 - Enemy damage per player
-- Valuables extracted per player
+- Valuables extracted per player once reliable attribution is verified
 - Value lost per player
 - Deaths per player
 - Damage taken per player

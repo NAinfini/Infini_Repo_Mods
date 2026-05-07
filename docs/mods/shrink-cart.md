@@ -4,7 +4,7 @@
 
 Shrink valuables while they are inside a C.A.R.T so hauling is easier without permanently modifying objects or breaking cart tools.
 
-## Features
+## Target Features
 
 - Smooth valuable scaling inside C.A.R.T
 - Safe minimum and maximum scale limits
@@ -15,7 +15,7 @@ Shrink valuables while they are inside a C.A.R.T so hauling is easier without pe
 - Per-valuable override support
 - Modded valuable support if possible
 - Prevent valuables in cart from taking damage or losing value
-- Enemy instakill inside cart
+- Planned enemy instakill inside cart once normal death/drop flow is verified
 - Proper enemy death flow with orb drops
 - Late-join cart and scale state sync
 - Host-authoritative config

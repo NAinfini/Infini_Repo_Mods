@@ -28,13 +28,17 @@ function Copy-PackageFiles {
 
     $packageRoot = Join-Path $outputRoot $PackageName
     $pluginsRoot = Join-Path $packageRoot "plugins"
+    if (Test-Path $packageRoot) {
+        Remove-Item -LiteralPath $packageRoot -Recurse -Force
+    }
+
     New-Item -ItemType Directory -Force $pluginsRoot | Out-Null
 
     foreach ($fileName in @("manifest.json", "README.md", "icon.png")) {
         $source = Join-Path $metadataRoot $fileName
         if (Test-Path $source) {
             Copy-Item -LiteralPath $source -Destination (Join-Path $packageRoot $fileName) -Force
-        } elseif ($fileName -ne "icon.png") {
+        } else {
             throw "Missing required $fileName for $PackageName"
         }
     }

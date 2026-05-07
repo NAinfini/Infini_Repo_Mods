@@ -4,7 +4,7 @@
 
 Allow players to join safely while a level is already in progress.
 
-## Features
+## Target Features
 
 - Join while level is in progress
 - Safe spawn handling for late joiners

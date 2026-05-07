@@ -15,18 +15,18 @@ public static class SuiteModuleCatalog
         ModuleDescriptor.Create(SuiteModuleId.SharedHealthPacks, "Shared Health Packs", "Shares health pack healing across the team."),
         ModuleDescriptor.Create(SuiteModuleId.ReviveHead, "Revive Head", "Revives dead players when their head reaches configured zones."),
         ModuleDescriptor.Create(SuiteModuleId.MorePlayers, "More Players", "Supports larger lobbies with diagnostics."),
-        ModuleDescriptor.Create(SuiteModuleId.LateJoin, "Late Join", "Allows safe joining while a level is in progress."),
+        ModuleDescriptor.Create(SuiteModuleId.LateJoin, "Late Join", "Diagnostic package for verified late-join sync work."),
         ModuleDescriptor.Create(SuiteModuleId.SharedTeamUpgrades, "Shared Team Upgrades", "Shares and syncs team upgrade state."),
-        ModuleDescriptor.Create(SuiteModuleId.PingSystem, "Ping System", "Adds lightweight networked pings."),
+        ModuleDescriptor.Create(SuiteModuleId.PingSystem, "Ping System", "Enhances verified built-in item pings."),
         ModuleDescriptor.Create(SuiteModuleId.SafeZoneProtection, "Safe Zone Protection", "Protects players and valuables in configured safe zones."),
         ModuleDescriptor.Create(SuiteModuleId.TeamStatusHud, "Team Status HUD", "Shows compact team status and debug information."),
         ModuleDescriptor.Create(SuiteModuleId.SpectatorTools, "Spectator Tools", "Improves spectator camera and status information."),
         ModuleDescriptor.Create(SuiteModuleId.PerformanceGuard, "Performance Guard", "Detects failed hooks and risky runtime behavior."),
         ModuleDescriptor.Create(SuiteModuleId.ExtractionControl, "Extraction Control", "Prevents accidental extraction with readiness checks."),
         ModuleDescriptor.Create(SuiteModuleId.ShopImprovements, "Shop Improvements", "Improves shop visibility and state sync."),
-        ModuleDescriptor.Create(SuiteModuleId.InventoryCarryQol, "Inventory / Carry QoL", "Adds configurable inventory and carry quality-of-life behavior."),
+        ModuleDescriptor.Create(SuiteModuleId.InventoryCarryQol, "Inventory / Carry QoL", "Diagnostic package for inventory and carry policy work."),
         ModuleDescriptor.Create(SuiteModuleId.FlashlightQol, "Flashlight QoL", "Adds configurable flashlight behavior."),
-        ModuleDescriptor.Create(SuiteModuleId.DeathChat, "Death Chat", "Allows configured dead-player communication.")
+        ModuleDescriptor.Create(SuiteModuleId.DeathChat, "Death Chat", "Diagnostic package for verified dead-player communication work.")
     };
 
     public static IReadOnlyList<ModuleDescriptor> All => Modules;

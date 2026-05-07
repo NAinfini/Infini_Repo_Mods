@@ -4,7 +4,7 @@
 
 Add a lightweight, networked ping system for communication and object marking.
 
-## Features
+## Target Features
 
 - Ping ground
 - Ping item or valuable

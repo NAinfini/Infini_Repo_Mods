@@ -4,7 +4,7 @@
 
 Add configurable carry and inventory quality-of-life features without breaking multiplayer state.
 
-## Features
+## Target Features
 
 - Configurable inventory slots
 - Optional head-in-inventory support

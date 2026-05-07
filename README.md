@@ -6,7 +6,7 @@ REPO EndScreen is a planned BepInEx mod for R.E.P.O. that adds an end-of-level s
 
 - Damage done to enemies per player
 - Enemies killed per player
-- Valuables extracted per player
+- Valuables extracted per player once reliable attribution is verified
 - Value lost per player from damaged valuables/items
 - Deaths per player
 - Damage taken per player
@@ -38,7 +38,7 @@ REPO EndScreen is a planned BepInEx mod for R.E.P.O. that adds an end-of-level s
 
 ## r2modman / Thunderstore Notes
 
-When packaging begins, the release archive should include the plugin DLL, `manifest.json`, `README.md`, and `icon.png` if publishing through Thunderstore-compatible tooling.
+Release archives include the plugin DLL, `manifest.json`, `README.md`, and `icon.png`.
 
 Do not commit local r2modman profile folders or copied game/BepInEx runtime files.
 
@@ -50,7 +50,7 @@ This repository now contains the initial suite foundation:
 - `REPOSuite.Plugin`: BepInEx plugin shell that registers suite module descriptors and installs verified gameplay patches.
 - `REPOSuite.Core.Tests`: xUnit coverage for core behavior.
 
-Implemented gameplay modules:
+Runtime-implemented modules:
 
 - Health Regen
 - Stamina Regen
@@ -67,12 +67,15 @@ Implemented gameplay modules:
 - Shrink Cart
 - Ping System
 - Spectator Tools
-- Death Chat
-- Inventory / Carry QoL
-- Late Join
 - Team Status HUD
 
-Remaining gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
+Diagnostic / reserved packages:
+
+- Death Chat: text chat is already supported by R.E.P.O.; dead voice routing is reserved.
+- Inventory / Carry QoL: policy/config package is buildable; live inventory sync patches are reserved.
+- Late Join: package is buildable; live host-state sync is reserved.
+
+Reserved gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
 
 ## Infini Package Layout
 
@@ -115,6 +118,7 @@ Commands:
 ```powershell
 dotnet test REPOSuite.sln
 dotnet build REPOSuite.sln
+./scripts/package-infini.ps1 -Configuration Release -Zip
 ```
 
 The plugin project currently references BepInEx from the local r2modman cache and does not copy builds into the game profile automatically.

@@ -40,4 +40,6 @@ Share team upgrades consistently and sync upgrade state for late joiners.
 - Duplicate purchase/application events are ignored by event id.
 - Host snapshots merge by highest known level to support run recovery and late-join sync.
 - Snapshot serialization is deterministic for network sync.
-- Live upgrade application hooks are not implemented yet; each upgrade type must be verified before shared effects are applied.
+- First live hooks record `ItemUpgradePlayerHealth`, `ItemUpgradePlayerEnergy`, `ItemUpgradePlayerSprintSpeed`, `ItemUpgradePlayerGrabStrength`, `ItemUpgradePlayerGrabRange`, and `ItemUpgradePlayerExtraJump` upgrade events.
+- Hosts publish the recorded team upgrade snapshot to Photon room properties.
+- Shared application of upgrade effects to other players is not implemented yet; each effect path must be verified before applying extra upgrades.

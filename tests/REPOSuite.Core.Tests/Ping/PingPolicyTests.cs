@@ -29,4 +29,21 @@ public sealed class PingPolicyTests
         Assert.False(policy.IsExpired(createdAtSeconds: 10, nowSeconds: 14.9f));
         Assert.True(policy.IsExpired(createdAtSeconds: 10, nowSeconds: 15.1f));
     }
+
+    [Fact]
+    public void ResolveVisualUsesConfiguredValuesOnlyWhenEnabled()
+    {
+        var disabled = new PingPolicy(isEnabled: false, cooldownSeconds: 1, durationSeconds: 5, range: 100);
+        var enabled = new PingPolicy(isEnabled: true, cooldownSeconds: 1, durationSeconds: 5, range: 100);
+
+        var original = disabled.ResolveVisual(1f, 2f, 3f, 4f, 5f, 6f);
+        var overridden = enabled.ResolveVisual(1f, 2f, 3f, 4f, 5f, 6f);
+
+        Assert.Equal(1f, original.Amount);
+        Assert.Equal(2f, original.Frequency);
+        Assert.Equal(3f, original.Duration);
+        Assert.Equal(4f, overridden.Amount);
+        Assert.Equal(5f, overridden.Frequency);
+        Assert.Equal(6f, overridden.Duration);
+    }
 }

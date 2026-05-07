@@ -9,6 +9,7 @@ Migrated projects:
 - `InfiniFlashlightQol`
 - `InfiniHealthRegen`
 - `InfiniMorePlayers`
+- `InfiniPingSystem`
 - `InfiniPerformanceGuard`
 - `InfiniReviveHead`
 - `InfiniSafeZoneProtection`
@@ -20,7 +21,6 @@ Migrated projects:
 
 Pending migration:
 
-- `InfiniPingSystem`
 - `InfiniLateJoin`
 - `InfiniTeamStatusHud`
 - `InfiniSpectatorTools`

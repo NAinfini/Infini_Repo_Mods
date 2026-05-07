@@ -40,4 +40,6 @@ Shrink valuables while they are inside a C.A.R.T so hauling is easier without pe
 ## Implemented Slice
 
 - `InfiniShrinkCart` implements Cart Guard by blocking verified value-loss breaks for valuables while `PhysGrabObjectImpactDetector.inCart` is true.
-- Smooth shrinking, mass scaling, restoration, and enemy instakill are not implemented yet because they need a verified transform/state sync path and enemy death flow.
+- `InfiniShrinkCart` smoothly scales valuables detected in `PhysGrabCart.itemsInCart` and restores their original scale after they leave the cart.
+- Optional mass scaling is implemented through the game's verified `PhysGrabObject.OverrideMass` and `ResetMass` APIs.
+- Enemy instakill is not implemented yet because it still needs a verified normal death/drop flow inside C.A.R.T.

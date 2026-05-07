@@ -2,6 +2,9 @@ using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
 using InfiniCore;
+using REPOSuite.Core.ShrinkCart;
+using System.Collections.Generic;
+using UnityEngine;
 
 namespace InfiniShrinkCart;
 
@@ -15,17 +18,37 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
 
     private static ConfigEntry<bool>? _enabled;
     private static ConfigEntry<bool>? _cartGuard;
+    private static ConfigEntry<bool>? _onlyValuables;
+    private static ConfigEntry<float>? _targetScaleMultiplier;
+    private static ConfigEntry<float>? _minimumScaleMultiplier;
+    private static ConfigEntry<float>? _scaleSpeedPerSecond;
+    private static ConfigEntry<bool>? _adjustMass;
+    private static ConfigEntry<float>? _massMultiplier;
+    private static readonly Dictionary<PhysGrabObject, CartObjectState> ObjectStates = new();
+    private static readonly AccessTools.FieldRef<PhysGrabCart, List<PhysGrabObject>> ItemsInCartRef =
+        AccessTools.FieldRefAccess<PhysGrabCart, List<PhysGrabObject>>("itemsInCart");
+
+    private static readonly AccessTools.FieldRef<PhysGrabObject, bool> IsValuableRef =
+        AccessTools.FieldRefAccess<PhysGrabObject, bool>("isValuable");
+
     private static bool _loggedGuard;
+    private static bool _loggedScaling;
     private Harmony? _harmony;
 
     private void Awake()
     {
         _enabled = Config.Bind("InfiniShrinkCart", "Enabled", true, "Enable verified Shrink Cart behavior.");
         _cartGuard = Config.Bind("InfiniShrinkCart", "CartGuard", true, "Prevent valuable value loss while inside a C.A.R.T.");
+        _onlyValuables = Config.Bind("InfiniShrinkCart", "OnlyValuables", true, "Only shrink valuables inside C.A.R.T.");
+        _targetScaleMultiplier = Config.Bind("InfiniShrinkCart", "TargetScaleMultiplier", 0.5f, "Scale multiplier applied while an object is inside C.A.R.T.");
+        _minimumScaleMultiplier = Config.Bind("InfiniShrinkCart", "MinimumScaleMultiplier", 0.25f, "Smallest allowed scale multiplier.");
+        _scaleSpeedPerSecond = Config.Bind("InfiniShrinkCart", "ScaleSpeedPerSecond", 2f, "How quickly objects shrink or restore.");
+        _adjustMass = Config.Bind("InfiniShrinkCart", "AdjustMass", false, "Adjust mass while objects are shrunk inside C.A.R.T.");
+        _massMultiplier = Config.Bind("InfiniShrinkCart", "MassMultiplier", 0.5f, "Mass multiplier while mass adjustment is enabled.");
 
         _harmony = new Harmony(PluginGuid);
         _harmony.PatchAll(typeof(InfiniShrinkCartPlugin).Assembly);
-        InfiniCorePlugin.SharedLogger.Info(PluginName, $"{PluginName} loaded. Cart Guard is active; smooth scaling is pending a verified transform path.");
+        InfiniCorePlugin.SharedLogger.Info(PluginName, $"{PluginName} loaded.");
     }
 
     private void OnDestroy()
@@ -35,12 +58,7 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
 
     internal static bool ShouldAllowValueLoss(PhysGrabObjectImpactDetector impactDetector)
     {
-        if (_enabled?.Value != true || _cartGuard?.Value != true || impactDetector is null)
-        {
-            return true;
-        }
-
-        if (!impactDetector.isValuable || !impactDetector.inCart)
+        if (impactDetector is null || !CreatePolicy().ShouldBlockValueLoss(impactDetector.inCart, impactDetector.isValuable))
         {
             return true;
         }
@@ -52,5 +70,105 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
         }
 
         return false;
+    }
+
+    internal static void TickCart(PhysGrabCart cart)
+    {
+        if (cart is null || _enabled?.Value != true)
+        {
+            return;
+        }
+
+        var inCart = new HashSet<PhysGrabObject>();
+        foreach (var item in ItemsInCartRef(cart))
+        {
+            if (item is null)
+            {
+                continue;
+            }
+
+            inCart.Add(item);
+            ApplyState(item, isInCart: true);
+        }
+
+        var trackedObjects = new List<PhysGrabObject>(ObjectStates.Keys);
+        foreach (var trackedObject in trackedObjects)
+        {
+            if (!inCart.Contains(trackedObject))
+            {
+                ApplyState(trackedObject, isInCart: false);
+            }
+        }
+    }
+
+    private static void ApplyState(PhysGrabObject physGrabObject, bool isInCart)
+    {
+        if (physGrabObject is null)
+        {
+            return;
+        }
+
+        if (!ObjectStates.TryGetValue(physGrabObject, out var state))
+        {
+            state = new CartObjectState(physGrabObject.transform.localScale);
+            ObjectStates.Add(physGrabObject, state);
+        }
+
+        var policy = CreatePolicy();
+        var result = policy.Evaluate(
+            isInCart,
+            IsValuableRef(physGrabObject),
+            state.ScaleMultiplier,
+            Time.deltaTime);
+
+        state.ScaleMultiplier = result.ScaleMultiplier;
+        physGrabObject.transform.localScale = state.OriginalScale * result.ScaleMultiplier;
+
+        if (result.ShouldAdjustMass)
+        {
+            physGrabObject.OverrideMass(result.MassMultiplier, 0.25f);
+        }
+        else
+        {
+            physGrabObject.ResetMass();
+        }
+
+        if (!isInCart && result.ScaleMultiplier >= 1f)
+        {
+            physGrabObject.transform.localScale = state.OriginalScale;
+            ObjectStates.Remove(physGrabObject);
+        }
+
+        if (!_loggedScaling && isInCart && result.ScaleMultiplier < 1f)
+        {
+            InfiniCorePlugin.SharedLogger.Info(PluginName, "Applied smooth C.A.R.T. scaling to valuable objects.");
+            _loggedScaling = true;
+        }
+    }
+
+    private static ShrinkCartPolicy CreatePolicy()
+    {
+        return new ShrinkCartPolicy(
+            _enabled?.Value == true,
+            _onlyValuables?.Value != false,
+            _targetScaleMultiplier?.Value ?? 0.5f,
+            _minimumScaleMultiplier?.Value ?? 0.25f,
+            _scaleSpeedPerSecond?.Value ?? 2f,
+            _adjustMass?.Value == true,
+            _massMultiplier?.Value ?? 0.5f,
+            _cartGuard?.Value == true);
+    }
+
+    private sealed class CartObjectState
+    {
+        public CartObjectState(Vector3 originalScale)
+        {
+            OriginalScale = originalScale;
+            ScaleMultiplier = 1f;
+        }
+
+        public Vector3 OriginalScale { get; }
+
+        public float ScaleMultiplier { get; set; }
     }
 }

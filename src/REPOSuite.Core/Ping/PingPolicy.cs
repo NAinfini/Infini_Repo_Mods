@@ -29,4 +29,26 @@ public sealed class PingPolicy
     {
         return Math.Max(0, nowSeconds) - Math.Max(0, createdAtSeconds) > DurationSeconds;
     }
+
+    public PingVisualSettings ResolveVisual(
+        float originalAmount,
+        float originalFrequency,
+        float originalDuration,
+        float configuredAmount,
+        float configuredFrequency,
+        float configuredDuration)
+    {
+        if (!IsEnabled)
+        {
+            return new PingVisualSettings(
+                Math.Max(0, originalAmount),
+                Math.Max(0, originalFrequency),
+                Math.Max(0, originalDuration));
+        }
+
+        return new PingVisualSettings(
+            Math.Max(0, configuredAmount),
+            Math.Max(0, configuredFrequency),
+            Math.Max(0, configuredDuration));
+    }
 }

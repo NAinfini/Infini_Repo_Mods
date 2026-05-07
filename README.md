@@ -64,7 +64,8 @@ Implemented gameplay modules:
 - Shared Team Upgrades
 - More Players
 - End Screen Summary
-- Shrink Cart Cart Guard
+- Shrink Cart
+- Ping System
 
 Remaining gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
 
@@ -85,7 +86,8 @@ The repo is moving toward individual Thunderstore packages under the Infini seri
 - `InfiniShopImprovements`: standalone configurable shop stock/price mod.
 - `InfiniMorePlayers`: standalone lobby cap mod.
 - `InfiniEndScreenSummary`: standalone reliable stat tracker/log summary mod.
-- `InfiniShrinkCart`: standalone Cart Guard value-loss protection mod.
+- `InfiniShrinkCart`: standalone smooth valuable scaling and Cart Guard mod.
+- `InfiniPingSystem`: standalone built-in item Ping Plus mod.
 
 Package metadata lives in `packaging/<PackageName>/`. Individual mod projects live in `src/mods/<PackageName>/`.
 

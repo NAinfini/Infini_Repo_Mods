@@ -1,8 +1,9 @@
 using BepInEx;
 using HarmonyLib;
-using REPOSuite.Core.Configuration;
 using REPOSuite.Core.Logging;
 using REPOSuite.Core.Modules;
+using REPOSuite.Plugin.Health;
+using REPOSuite.Plugin.Stamina;
 
 namespace REPOSuite.Plugin;
 
@@ -15,16 +16,18 @@ public sealed class SuitePlugin : BaseUnityPlugin
 
     private readonly SuiteLogger _suiteLogger = new(SuiteLogLevel.Info, capacity: 200);
     private readonly SuiteModuleRegistry _moduleRegistry = new();
-    private readonly SuiteConfigSnapshot _configSnapshot = SuiteConfigSnapshot.DefaultFor(SuiteModuleCatalog.All);
     private Harmony? _harmony;
 
     private void Awake()
     {
         _suiteLogger.Info("Core", $"{PluginName} {PluginVersion} starting.");
+        HealthRegenModule.Initialize(Config, _suiteLogger);
+        StaminaRegenModule.Initialize(Config, _suiteLogger);
         RegisterInitialModules();
 
         _harmony = new Harmony(PluginGuid);
-        _suiteLogger.Info("Core", "Gameplay patches are disabled until R.E.P.O. 0.4 hooks are verified.");
+        _harmony.PatchAll(typeof(SuitePlugin).Assembly);
+        _suiteLogger.Info("Core", "Verified gameplay patches installed.");
 
         Logger.LogInfo($"{PluginName} initialized with {_moduleRegistry.GetAllModules().Count} module descriptors.");
     }
@@ -39,10 +42,20 @@ public sealed class SuitePlugin : BaseUnityPlugin
     {
         foreach (var descriptor in SuiteModuleCatalog.All)
         {
-            var moduleConfig = _configSnapshot.GetModule(descriptor.Id);
-            var registration = moduleConfig.IsEnabled
+            var isEnabled = descriptor.Id switch
+            {
+                SuiteModuleId.HealthRegen => HealthRegenModule.Instance?.IsEnabled == true,
+                SuiteModuleId.StaminaRegen => StaminaRegenModule.Instance?.IsEnabled == true,
+                _ => false
+            };
+
+            var disabledReason = descriptor.Id is SuiteModuleId.HealthRegen or SuiteModuleId.StaminaRegen
+                ? "Disabled by config."
+                : "Waiting for verified R.E.P.O. 0.4 gameplay hooks.";
+
+            var registration = isEnabled
                 ? SuiteModuleRegistration.Enabled(descriptor)
-                : SuiteModuleRegistration.Disabled(descriptor, "Waiting for verified R.E.P.O. 0.4 gameplay hooks.");
+                : SuiteModuleRegistration.Disabled(descriptor, disabledReason);
 
             _moduleRegistry.Register(registration);
         }

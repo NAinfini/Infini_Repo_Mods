@@ -6,7 +6,7 @@
 
 **Architecture:** Add a catalog in `REPOSuite.Core` that owns all module descriptors and default config state. The plugin should register modules from this catalog instead of hardcoding them inline, keeping gameplay hooks disabled until each R.E.P.O. 0.4 hook is verified against `Assembly-CSharp.dll`.
 
-**Tech Stack:** C#, `netstandard2.0` core, `net472` BepInEx plugin, xUnit on `net8.0`.
+**Tech Stack:** C#, `netstandard2.0` core, `net48` BepInEx plugin, xUnit on `net8.0`.
 
 ---
 

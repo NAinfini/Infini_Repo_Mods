@@ -47,10 +47,15 @@ Do not commit local r2modman profile folders or copied game/BepInEx runtime file
 This repository now contains the initial suite foundation:
 
 - `REPOSuite.Core`: shared module metadata, registry, logger, and debug report primitives.
-- `REPOSuite.Plugin`: BepInEx plugin shell that registers suite module descriptors.
+- `REPOSuite.Plugin`: BepInEx plugin shell that registers suite module descriptors and installs verified gameplay patches.
 - `REPOSuite.Core.Tests`: xUnit coverage for core behavior.
 
-Gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
+Implemented gameplay modules:
+
+- Health Regen
+- Stamina Regen
+
+Other gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
 
 ## Build
 

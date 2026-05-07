@@ -6,7 +6,7 @@
 
 **Architecture:** Build `REPOSuite.Core` as a testable library that contains module metadata, config snapshots, suite logging, and copyable debug report primitives. Build `REPOSuite.Plugin` as a thin BepInEx/Harmony shell that will later load gameplay modules, but do not add R.E.P.O. 0.4 gameplay hooks until method names and network state are verified.
 
-**Tech Stack:** C#, .NET SDK 8, `netstandard2.0` for the shared core library, `net472` for the BepInEx plugin, xUnit tests on `net8.0`, BepInEx/HarmonyX through the R.E.P.O. modding SDK path.
+**Tech Stack:** C#, .NET SDK 8, `netstandard2.0` for the shared core library, `net48` for the BepInEx plugin, xUnit tests on `net8.0`, BepInEx/HarmonyX through the R.E.P.O. modding SDK path.
 
 ---
 
@@ -22,7 +22,7 @@
 
 1. Create a solution.
 2. Create a `netstandard2.0` class library for `REPOSuite.Core`.
-3. Create a `net472` class library for `REPOSuite.Plugin`.
+3. Create a `net48` class library for `REPOSuite.Plugin`.
 4. Create a `net8.0` xUnit test project for core tests.
 5. Add all projects to the solution.
 6. Reference `REPOSuite.Core` from the plugin and test projects.

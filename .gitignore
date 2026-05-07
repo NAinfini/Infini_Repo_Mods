@@ -34,7 +34,7 @@ winhttp.dll
 # r2modman / Thunderstore local artifacts
 profile/
 profiles/
-plugins/
+BepInEx/plugins/
 manifest.json.bak
 *.zip
 

@@ -97,7 +97,7 @@ REPO EndScreen is a planned BepInEx mod for R.E.P.O. that adds an end-of-level s
 
 ## Planned Stats
 
-- Total damage done to enemies
+- Damage done to enemies per player
 - Enemies killed per player
 - Valuables extracted per player
 - Value lost per player from damaged valuables/items

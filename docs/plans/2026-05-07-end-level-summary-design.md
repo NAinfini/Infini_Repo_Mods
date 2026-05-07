@@ -14,7 +14,7 @@ Create a BepInEx mod for R.E.P.O. that shows an end-of-level summary with reliab
 
 The summary should show:
 
-- Total damage done to enemies
+- Damage done to enemies per player
 - Enemies killed per player
 - Valuables extracted per player
 - Value lost per player from damaged valuables/items
@@ -39,8 +39,6 @@ The mod must only display stats that can be backed by reliable game events or st
 ```text
 Level Summary
 Time: 12:43
-Valuables Extracted: 18
-Enemy Damage: 2,450
 
 Player        Kills  Enemy Dmg  Value  Value Lost  Deaths  Dmg Taken
 Player 1      8      1,200      $4,100 $35         1       72

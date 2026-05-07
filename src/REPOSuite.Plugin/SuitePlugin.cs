@@ -7,6 +7,7 @@ using REPOSuite.Plugin.Extraction;
 using REPOSuite.Plugin.Flashlight;
 using REPOSuite.Plugin.Health;
 using REPOSuite.Plugin.Revive;
+using REPOSuite.Plugin.SafeZones;
 using REPOSuite.Plugin.Stamina;
 
 namespace REPOSuite.Plugin;
@@ -29,6 +30,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
         ExtractionControlModule.Initialize(Config, _suiteLogger);
         FlashlightQolModule.Initialize(Config, _suiteLogger);
         HealthRegenModule.Initialize(Config, _suiteLogger);
+        SafeZoneProtectionModule.Initialize(Config, _suiteLogger);
         SharedHealthPacksModule.Initialize(Config, _suiteLogger);
         ReviveHeadModule.Initialize(Config, _suiteLogger);
         StaminaRegenModule.Initialize(Config, _suiteLogger);
@@ -65,6 +67,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
                 SuiteModuleId.FlashlightQol => FlashlightQolModule.Instance?.IsEnabled == true,
                 SuiteModuleId.ExtractionControl => ExtractionControlModule.Instance?.IsEnabled == true,
                 SuiteModuleId.PerformanceGuard => PerformanceGuardModule.Instance?.IsEnabled == true,
+                SuiteModuleId.SafeZoneProtection => SafeZoneProtectionModule.Instance?.IsEnabled == true,
                 _ => false
             };
 

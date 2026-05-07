@@ -1,0 +1,44 @@
+# Build output
+bin/
+obj/
+Build/
+build/
+dist/
+release/
+artifacts/
+
+# IDE and editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# C# / .NET
+TestResults/
+*.nupkg
+*.snupkg
+*.pdb
+
+# Unity / BepInEx local runtime files
+BepInEx/core/
+BepInEx/cache/
+BepInEx/config/
+BepInEx/LogOutput.log
+BepInEx/interop/
+doorstop_config.ini
+winhttp.dll
+
+# r2modman / Thunderstore local artifacts
+profile/
+profiles/
+plugins/
+manifest.json.bak
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

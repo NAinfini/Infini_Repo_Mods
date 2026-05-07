@@ -2,6 +2,7 @@ using BepInEx;
 using HarmonyLib;
 using REPOSuite.Core.Logging;
 using REPOSuite.Core.Modules;
+using REPOSuite.Plugin.Flashlight;
 using REPOSuite.Plugin.Health;
 using REPOSuite.Plugin.Revive;
 using REPOSuite.Plugin.Stamina;
@@ -22,6 +23,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
     private void Awake()
     {
         _suiteLogger.Info("Core", $"{PluginName} {PluginVersion} starting.");
+        FlashlightQolModule.Initialize(Config, _suiteLogger);
         HealthRegenModule.Initialize(Config, _suiteLogger);
         SharedHealthPacksModule.Initialize(Config, _suiteLogger);
         ReviveHeadModule.Initialize(Config, _suiteLogger);
@@ -51,6 +53,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
                 SuiteModuleId.StaminaRegen => StaminaRegenModule.Instance?.IsEnabled == true,
                 SuiteModuleId.SharedHealthPacks => SharedHealthPacksModule.Instance?.IsEnabled == true,
                 SuiteModuleId.ReviveHead => ReviveHeadModule.Instance?.IsEnabled == true,
+                SuiteModuleId.FlashlightQol => FlashlightQolModule.Instance?.IsEnabled == true,
                 _ => false
             };
 

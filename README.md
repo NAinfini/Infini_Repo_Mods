@@ -67,3 +67,12 @@ dotnet build REPOSuite.sln
 ```
 
 The plugin project currently references BepInEx from the local r2modman cache and does not copy builds into the game profile automatically.
+
+## Verified Local Game Build
+
+- R.E.P.O. Steam app: `3241660`
+- Installed build ID: `23128331`
+- Game path: `D:\SteamLibrary\steamapps\common\REPO`
+- Managed assembly: `D:\SteamLibrary\steamapps\common\REPO\REPO_Data\Managed\Assembly-CSharp.dll`
+
+Gameplay modules must be implemented one verified hook at a time against the current `Assembly-CSharp.dll`. Do not add broad reflection fallbacks or guessed patches.

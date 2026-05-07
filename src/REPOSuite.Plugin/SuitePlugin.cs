@@ -1,5 +1,6 @@
 using BepInEx;
 using HarmonyLib;
+using REPOSuite.Core.Configuration;
 using REPOSuite.Core.Logging;
 using REPOSuite.Core.Modules;
 
@@ -14,6 +15,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
 
     private readonly SuiteLogger _suiteLogger = new(SuiteLogLevel.Info, capacity: 200);
     private readonly SuiteModuleRegistry _moduleRegistry = new();
+    private readonly SuiteConfigSnapshot _configSnapshot = SuiteConfigSnapshot.DefaultFor(SuiteModuleCatalog.All);
     private Harmony? _harmony;
 
     private void Awake()
@@ -35,30 +37,14 @@ public sealed class SuitePlugin : BaseUnityPlugin
 
     private void RegisterInitialModules()
     {
-        RegisterDisabled(SuiteModuleId.EndScreenSummary, "End Screen Summary", "Waiting for verified R.E.P.O. 0.4 hooks.");
-        RegisterDisabled(SuiteModuleId.ShrinkCart, "Shrink Cart", "Waiting for verified C.A.R.T and valuable hooks.");
-        RegisterDisabled(SuiteModuleId.HealthRegen, "Health Regen", "Waiting for verified player health hooks.");
-        RegisterDisabled(SuiteModuleId.StaminaRegen, "Stamina Regen", "Waiting for verified stamina hooks.");
-        RegisterDisabled(SuiteModuleId.SharedHealthPacks, "Shared Health Packs", "Waiting for verified health pack hooks.");
-        RegisterDisabled(SuiteModuleId.ReviveHead, "Revive Head", "Waiting for verified revive/head hooks.");
-        RegisterDisabled(SuiteModuleId.MorePlayers, "More Players", "Waiting for verified lobby hooks.");
-        RegisterDisabled(SuiteModuleId.LateJoin, "Late Join", "Waiting for verified join and state sync hooks.");
-        RegisterDisabled(SuiteModuleId.SharedTeamUpgrades, "Shared Team Upgrades", "Waiting for verified upgrade hooks.");
-        RegisterDisabled(SuiteModuleId.PingSystem, "Ping System", "Waiting for verified input/network/UI hooks.");
-        RegisterDisabled(SuiteModuleId.SafeZoneProtection, "Safe Zone Protection", "Waiting for verified zone and damage hooks.");
-        RegisterDisabled(SuiteModuleId.TeamStatusHud, "Team Status HUD", "Waiting for verified UI hooks.");
-        RegisterDisabled(SuiteModuleId.SpectatorTools, "Spectator Tools", "Waiting for verified spectator hooks.");
-        RegisterDisabled(SuiteModuleId.PerformanceGuard, "Performance Guard", "Waiting for diagnostics integration.");
-        RegisterDisabled(SuiteModuleId.ExtractionControl, "Extraction Control", "Waiting for verified extraction hooks.");
-        RegisterDisabled(SuiteModuleId.ShopImprovements, "Shop Improvements", "Waiting for verified shop hooks.");
-        RegisterDisabled(SuiteModuleId.InventoryCarryQol, "Inventory / Carry QoL", "Waiting for verified inventory hooks.");
-        RegisterDisabled(SuiteModuleId.FlashlightQol, "Flashlight QoL", "Waiting for verified flashlight hooks.");
-        RegisterDisabled(SuiteModuleId.DeathChat, "Death Chat", "Waiting for verified chat and ping hooks.");
-    }
+        foreach (var descriptor in SuiteModuleCatalog.All)
+        {
+            var moduleConfig = _configSnapshot.GetModule(descriptor.Id);
+            var registration = moduleConfig.IsEnabled
+                ? SuiteModuleRegistration.Enabled(descriptor)
+                : SuiteModuleRegistration.Disabled(descriptor, "Waiting for verified R.E.P.O. 0.4 gameplay hooks.");
 
-    private void RegisterDisabled(SuiteModuleId id, string displayName, string reason)
-    {
-        var descriptor = ModuleDescriptor.Create(id, displayName, reason);
-        _moduleRegistry.Register(SuiteModuleRegistration.Disabled(descriptor, reason));
+            _moduleRegistry.Register(registration);
+        }
     }
 }

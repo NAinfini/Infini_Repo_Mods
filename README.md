@@ -44,4 +44,26 @@ Do not commit local r2modman profile folders or copied game/BepInEx runtime file
 
 ## Development Status
 
-This repository is currently in starter setup. Runtime hooks and UI implementation still need to be added.
+This repository now contains the initial suite foundation:
+
+- `REPOSuite.Core`: shared module metadata, registry, logger, and debug report primitives.
+- `REPOSuite.Plugin`: BepInEx plugin shell that registers suite module descriptors.
+- `REPOSuite.Core.Tests`: xUnit coverage for core behavior.
+
+Gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
+
+## Build
+
+Requirements:
+
+- .NET SDK 8+
+- r2modman R.E.P.O. profile with BepInExPack `5.4.2305` cached locally
+
+Commands:
+
+```powershell
+dotnet test REPOSuite.sln
+dotnet build REPOSuite.sln
+```
+
+The plugin project currently references BepInEx from the local r2modman cache and does not copy builds into the game profile automatically.

@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\REPOSuite.Core\REPOSuite.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HarmonyX" Version="2.16.1" ExcludeAssets="runtime" />
+    <PackageReference Include="Linkoid.Repo.Plugin.Build" Version="0.2.2" />
+    <PackageReference Include="UnityEngine" Version="1.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx" Private="false" Condition="Exists('$(APPDATA)\r2modmanPlus-local\REPO\cache\BepInEx-BepInExPack\5.4.2305\BepInExPack\BepInEx\core\BepInEx.dll')">
+      <HintPath>$(APPDATA)\r2modmanPlus-local\REPO\cache\BepInEx-BepInExPack\5.4.2305\BepInExPack\BepInEx\core\BepInEx.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <Nullable>enable</Nullable>
+    <CopyFilesToPluginOutputDirectoryOnBuild>false</CopyFilesToPluginOutputDirectoryOnBuild>
+    <CopyFilesToPluginOutputDirectoryOnRun>false</CopyFilesToPluginOutputDirectoryOnRun>
+  </PropertyGroup>
+
+</Project>

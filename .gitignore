@@ -35,6 +35,7 @@ winhttp.dll
 profile/
 profiles/
 BepInEx/plugins/
+/plugins/REPOSuite_Plugin/
 manifest.json.bak
 *.zip
 

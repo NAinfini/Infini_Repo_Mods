@@ -26,3 +26,11 @@ Improve shop readability, configuration, and multiplayer state consistency.
 - Do not duplicate purchases for late joiners.
 - Configurable stock changes must be explicit.
 - Log shop sync failures clearly.
+
+## Implemented Slice
+
+- Core policy for explicit stock overrides and upgrade price multiplier.
+- Purchase history tracker counts shopping-list additions/removals by item name.
+- Configurable `ItemStockOverride`, `UpgradeStockOverride`, and `HealthPackStockOverride` apply before `ShopManager.ShopInitialize()`.
+- Configurable `UpgradePriceMultiplier` applies after `ShopManager.UpgradeValueGet()`.
+- Purchase history currently records locally for diagnostics groundwork; network sync is not implemented yet.

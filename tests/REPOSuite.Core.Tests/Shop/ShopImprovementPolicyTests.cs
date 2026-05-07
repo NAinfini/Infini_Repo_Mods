@@ -1,0 +1,43 @@
+using REPOSuite.Core.Shop;
+using Xunit;
+
+namespace REPOSuite.Core.Tests.Shop;
+
+public sealed class ShopImprovementPolicyTests
+{
+    [Fact]
+    public void ApplyStockOverrideReturnsOriginalWhenDisabled()
+    {
+        var policy = new ShopImprovementPolicy(isEnabled: false, stockOverride: 12, priceMultiplier: 2);
+
+        Assert.Equal(4, policy.ApplyStockOverride(4));
+    }
+
+    [Fact]
+    public void ApplyStockOverrideUsesConfiguredValueWhenEnabled()
+    {
+        var policy = new ShopImprovementPolicy(isEnabled: true, stockOverride: 12, priceMultiplier: 2);
+
+        Assert.Equal(12, policy.ApplyStockOverride(4));
+    }
+
+    [Fact]
+    public void ApplyPriceMultiplierRoundsUp()
+    {
+        var policy = new ShopImprovementPolicy(isEnabled: true, stockOverride: 0, priceMultiplier: 1.25f);
+
+        Assert.Equal(13, policy.ApplyPriceMultiplier(10));
+    }
+
+    [Fact]
+    public void PurchaseHistoryCountsItemsByName()
+    {
+        var history = new ShopPurchaseHistory();
+
+        history.RecordAdded("Health Pack");
+        history.RecordAdded("Health Pack");
+        history.RecordRemoved("Health Pack");
+
+        Assert.Equal(1, history.GetCount("Health Pack"));
+    }
+}

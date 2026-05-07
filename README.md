@@ -93,11 +93,11 @@ The repo is moving toward individual Thunderstore packages under the Infini seri
 - `InfiniEndScreenSummary`: standalone reliable stat tracker/log summary mod.
 - `InfiniShrinkCart`: standalone smooth valuable scaling and Cart Guard mod.
 - `InfiniPingSystem`: standalone built-in item Ping Plus mod.
-- `InfiniSpectatorTools`: standalone spectator name helper; camera rewrites are reserved.
+- `InfiniSpectatorTools`: standalone spectator name and camera tuning helpers.
 - `InfiniDeathChat`: standalone diagnostic package; text chat is already allowed by the game, voice routing is reserved.
 - `InfiniInventoryCarryQol`: standalone diagnostic package for inventory policy; live sync patches are reserved.
 - `InfiniLateJoin`: standalone diagnostic package; late-join runtime patching is reserved.
-- `InfiniTeamStatusHud`: standalone diagnostic package; HUD rendering is reserved.
+- `InfiniTeamStatusHud`: standalone compact known-state HUD package.
 
 Package metadata lives in `packaging/<PackageName>/`. Individual mod projects live in `src/mods/<PackageName>/`.
 

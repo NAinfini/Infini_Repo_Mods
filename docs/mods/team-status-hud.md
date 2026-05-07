@@ -71,4 +71,6 @@ Show compact, useful team status information that helps players answer: what is 
 ## Implemented Slice
 
 - `InfiniTeamStatusHud` is buildable as an individual package.
-- HUD rendering is intentionally disabled and logs a warning until exact value/cart/player-state data providers and a non-overlapping UI surface are verified.
+- `InfiniTeamStatusHud` renders a compact `OnGUI` overlay using verified local state: health, stamina, level count, cart item count/value, and extraction haul progress when known.
+- Expanded details are shown while holding the configured key.
+- Unknown values are shown as `?`; it does not guess remaining map value or hidden enemy state.

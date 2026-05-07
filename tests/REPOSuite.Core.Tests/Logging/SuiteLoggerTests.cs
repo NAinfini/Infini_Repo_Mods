@@ -102,4 +102,15 @@ public sealed class SuiteLoggerTests
         Assert.Contains("Disabled Modules:", report, StringComparison.Ordinal);
         Assert.Contains("- Late Join: Waiting for verified R.E.P.O. 0.4 gameplay hooks.", report, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void DebugReportIncludesInstalledPlugins()
+    {
+        var report = new DebugReportBuilder()
+            .WithInstalledPlugin("REPO Suite (nainf.repo.suite) 0.1.0")
+            .Build();
+
+        Assert.Contains("Installed Plugins:", report, StringComparison.Ordinal);
+        Assert.Contains("- REPO Suite (nainf.repo.suite) 0.1.0", report, StringComparison.Ordinal);
+    }
 }

@@ -9,6 +9,7 @@ public sealed class DebugReportBuilder
 {
     private readonly List<string> _enabledModules = new();
     private readonly List<string> _disabledModules = new();
+    private readonly List<string> _installedPlugins = new();
     private SuiteLogger? _logger;
     private string _suiteVersion = "unknown";
     private string _gameVersion = "unknown";
@@ -48,6 +49,16 @@ public sealed class DebugReportBuilder
         {
             var normalizedReason = string.IsNullOrWhiteSpace(reason) ? "No reason provided." : reason.Trim();
             _disabledModules.Add($"{moduleName.Trim()}: {normalizedReason}");
+        }
+
+        return this;
+    }
+
+    public DebugReportBuilder WithInstalledPlugin(string plugin)
+    {
+        if (!string.IsNullOrWhiteSpace(plugin))
+        {
+            _installedPlugins.Add(plugin.Trim());
         }
 
         return this;
@@ -93,6 +104,21 @@ public sealed class DebugReportBuilder
             foreach (var module in _disabledModules)
             {
                 builder.AppendLine($"- {module}");
+            }
+        }
+
+        builder.AppendLine();
+        builder.AppendLine("Installed Plugins:");
+
+        if (_installedPlugins.Count == 0)
+        {
+            builder.AppendLine("- none");
+        }
+        else
+        {
+            foreach (var plugin in _installedPlugins)
+            {
+                builder.AppendLine($"- {plugin}");
             }
         }
 

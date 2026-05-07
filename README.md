@@ -99,7 +99,7 @@ The repo is moving toward individual Thunderstore packages under the Infini seri
 - `InfiniSpectatorTools`: standalone spectator name and camera tuning helpers.
 - `InfiniDeathChat`: standalone verified text-chat status package; voice routing is out of scope.
 - `InfiniInventoryCarryQol`: standalone diagnostic package for inventory policy; live sync patches are reserved.
-- `InfiniLateJoin`: standalone diagnostic package; late-join runtime patching is reserved.
+- `InfiniLateJoin`: standalone host-state diagnostics package; mid-level spawn/inventory replay is reserved.
 - `InfiniTeamStatusHud`: standalone compact known-state HUD package.
 
 Package metadata lives in `packaging/<PackageName>/`. Individual mod projects live in `src/mods/<PackageName>/`.

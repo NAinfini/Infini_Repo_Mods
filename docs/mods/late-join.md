@@ -31,4 +31,6 @@ Allow players to join safely while a level is already in progress.
 ## Implemented Slice
 
 - `InfiniLateJoin` is buildable as an individual package.
-- Runtime patching is intentionally disabled and logs a warning until host-authoritative level, spawn, inventory, and upgrade sync paths are verified.
+- Hosts publish verified run state to Photon room properties: current level name, completed levels, game-over state, and save-level state.
+- Clients read and log the host state after joining, giving late-join diagnostics a real host-authoritative handoff path.
+- Automatic mid-level player spawn and inventory reconstruction are still reserved until a safe spawn/state replay path is verified.

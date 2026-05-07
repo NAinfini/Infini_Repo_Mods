@@ -1,7 +1,7 @@
 # InfiniLateJoin
 
-Late join diagnostics for R.E.P.O.
+Late join state diagnostics for R.E.P.O.
 
-This package is buildable and logs that late-join runtime patching is reserved. Live joining during a level needs verified host-authoritative level, spawn, inventory, and upgrade sync paths before it can be safely enabled.
+Hosts publish verified run state to Photon room properties, and clients read/log that state after joining. Automatic mid-level spawn and inventory reconstruction remain reserved until a safe replay path is verified.
 
 Requires `InfiniCore`.

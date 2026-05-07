@@ -15,7 +15,7 @@ Shrink valuables while they are inside a C.A.R.T so hauling is easier without pe
 - Per-valuable override support
 - Modded valuable support if possible
 - Prevent valuables in cart from taking damage or losing value
-- Planned enemy instakill inside cart once normal death/drop flow is verified
+- Enemy instakill inside cart through the verified `EnemyHealth.Death` flow
 - Proper enemy death flow with orb drops
 - Late-join cart and scale state sync
 - Host-authoritative config
@@ -42,4 +42,4 @@ Shrink valuables while they are inside a C.A.R.T so hauling is easier without pe
 - `InfiniShrinkCart` implements Cart Guard by blocking verified value-loss breaks for valuables while `PhysGrabObjectImpactDetector.inCart` is true.
 - `InfiniShrinkCart` smoothly scales valuables detected in `PhysGrabCart.itemsInCart` and restores their original scale after they leave the cart.
 - Optional mass scaling is implemented through the game's verified `PhysGrabObject.OverrideMass` and `ResetMass` APIs.
-- Enemy instakill is not implemented yet because it still needs a verified normal death/drop flow inside C.A.R.T.
+- Enemy instakill is implemented for enemies detected in `PhysGrabCart.itemsInCart` by calling the game's verified `EnemyHealth.Death(Vector3)` method.

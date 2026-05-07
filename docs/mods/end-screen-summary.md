@@ -35,3 +35,9 @@ Show a level-end summary with reliable per-player stats and no guessed attributi
 - Finalize stats at extraction or level completion.
 - Remaining extractable value must be marked as estimated or known-only unless the game exposes a reliable total.
 - Log missing hooks clearly.
+
+## Implemented Slice
+
+- Core per-player summary tracker for enemy damage, enemies killed, valuables extracted, extracted value, value lost, deaths, damage taken, and time spent.
+- Plain-text formatter shows per-player `Enemy Damage` and `Valuables Extracted` without team totals.
+- Live gameplay attribution hooks are not implemented yet; they must be added only after each R.E.P.O. 0.4 event path is verified.

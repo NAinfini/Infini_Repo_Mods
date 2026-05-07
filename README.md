@@ -1,6 +1,8 @@
 # REPO EndScreen
 
-REPO EndScreen is a planned BepInEx mod for R.E.P.O. that adds an end-of-level summary screen for team and per-player performance.
+REPO EndScreen is the local repo name for a BepInEx/r2modman mod suite for R.E.P.O. with standalone Infini packages and a shared core dependency.
+
+Remote repository: `Infini_Repo_Mods`
 
 ## Planned Stats
 
@@ -35,6 +37,7 @@ REPO EndScreen is a planned BepInEx mod for R.E.P.O. that adds an end-of-level s
 - Loader: BepInEx
 - Manager: r2modman
 - Package style: Thunderstore-compatible mod package
+- In-game config: InfiniConfig through InfiniMenuLib
 
 ## r2modman / Thunderstore Notes
 
@@ -72,7 +75,6 @@ Runtime-implemented modules:
 Diagnostic / reserved packages:
 
 - Death Chat: text chat is already supported by R.E.P.O.; voice routing is out of scope.
-- Inventory / Carry QoL: policy/config package is buildable; live inventory sync patches are reserved.
 - Late Join: package is buildable; live host-state sync is reserved.
 
 Reserved gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
@@ -98,11 +100,12 @@ The repo is moving toward individual Thunderstore packages under the Infini seri
 - `InfiniPingSystem`: standalone built-in item Ping Plus mod.
 - `InfiniSpectatorTools`: standalone spectator name and camera tuning helpers.
 - `InfiniDeathChat`: standalone verified text-chat status package; voice routing is out of scope.
-- `InfiniInventoryCarryQol`: standalone diagnostic package for inventory policy; live sync patches are reserved.
 - `InfiniLateJoin`: standalone host-state diagnostics package; mid-level spawn/inventory replay is reserved.
 - `InfiniTeamStatusHud`: standalone compact known-state HUD package.
 
 Package metadata lives in `packaging/<PackageName>/`. Individual mod projects live in `src/mods/<PackageName>/`.
+
+`InfiniCore` depends on `nainf-InfiniConfig`, and `InfiniConfig` depends on `nainf-InfiniMenuLib`, so every standalone Infini package can expose its BepInEx config through the suite's R.E.P.O. 0.4-compatible in-game config menu.
 
 The existing `REPOSuite.Plugin` remains as a development bundle while each implemented module is split into a standalone `Infini*` package.
 

@@ -26,8 +26,8 @@ public sealed class InfiniHealthRegenPlugin : BaseUnityPlugin
     private void Awake()
     {
         _enabled = Config.Bind("InfiniHealthRegen", "Enabled", true, "Enable passive health regeneration.");
-        _healPerSecond = Config.Bind("InfiniHealthRegen", "HealPerSecond", 5f, "Health restored per second.");
-        _delayAfterDamageSeconds = Config.Bind("InfiniHealthRegen", "DelayAfterDamageSeconds", 5f, "Seconds after taking damage before regeneration resumes.");
+        _healPerSecond = Config.Bind("InfiniHealthRegen", "HealPerSecond", 5f, new ConfigDescription("Health restored per second.", new AcceptableValueRange<float>(0f, 100f)));
+        _delayAfterDamageSeconds = Config.Bind("InfiniHealthRegen", "DelayAfterDamageSeconds", 5f, new ConfigDescription("Seconds after taking damage before regeneration resumes.", new AcceptableValueRange<float>(0f, 60f)));
 
         _harmony = new Harmony(PluginGuid);
         _harmony.PatchAll(typeof(InfiniHealthRegenPlugin).Assembly);

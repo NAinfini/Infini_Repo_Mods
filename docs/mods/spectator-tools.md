@@ -32,4 +32,4 @@ Improve spectator information and camera usability after a player dies.
 - Core spectator target cycler supports next/previous target wrapping.
 - `InfiniSpectatorTools` patches the verified `SpectateNameUI.SetName` path to add a compact dead-player marker to the existing spectator name UI.
 - `InfiniSpectatorTools` also applies configurable spectator camera distance and near-clip settings through verified `SpectateCamera` fields.
-- Target selection rewrites are not implemented because the existing camera state machine owns player switching.
+- Next/previous target hotkeys call the game's verified `SpectateCamera.PlayerSwitch` method through Harmony reflection, keeping the vanilla spectator camera state machine authoritative.

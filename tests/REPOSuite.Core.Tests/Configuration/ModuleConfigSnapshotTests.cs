@@ -12,7 +12,7 @@ public sealed class ModuleConfigSnapshotTests
     {
         var snapshot = SuiteConfigSnapshot.DefaultFor(SuiteModuleCatalog.All);
 
-        Assert.Equal(19, snapshot.Modules.Count);
+        Assert.Equal(18, snapshot.Modules.Count);
         Assert.All(snapshot.Modules, module => Assert.False(module.IsEnabled));
     }
 

@@ -44,6 +44,31 @@ public sealed class ShopPurchaseHistory
         return string.Join(", ", snapshot.Select(entry => $"{entry.ItemName}:{entry.Count}"));
     }
 
+    public string SerializeSnapshot()
+    {
+        return string.Join("|", CreateSnapshot().Select(entry => $"{entry.ItemName}:{entry.Count}"));
+    }
+
+    public void MergeSerializedSnapshot(string snapshot)
+    {
+        if (string.IsNullOrWhiteSpace(snapshot))
+        {
+            return;
+        }
+
+        foreach (var token in snapshot.Split('|'))
+        {
+            var parts = token.Split(':');
+            if (parts.Length != 2 || !int.TryParse(parts[1], out var count))
+            {
+                continue;
+            }
+
+            var itemName = NormalizeItemName(parts[0]);
+            _counts[itemName] = Math.Max(GetCount(itemName), Math.Max(0, count));
+        }
+    }
+
     private static string NormalizeItemName(string itemName)
     {
         return string.IsNullOrWhiteSpace(itemName) ? "unknown" : itemName.Trim();

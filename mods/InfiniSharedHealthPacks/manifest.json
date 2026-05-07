@@ -1,0 +1,10 @@
+{
+  "name": "InfiniSharedHealthPacks",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/NAinfini/Infini_Repo_Mods",
+  "description": "Shares health pack healing across the team.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305",
+    "nainf-InfiniCore-0.1.0"
+  ]
+}

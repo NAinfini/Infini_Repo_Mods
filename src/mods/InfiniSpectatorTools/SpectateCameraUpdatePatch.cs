@@ -8,5 +8,6 @@ internal static class SpectateCameraUpdatePatch
     private static void Postfix(SpectateCamera __instance)
     {
         InfiniSpectatorToolsPlugin.ApplyCameraSettings(__instance);
+        InfiniSpectatorToolsPlugin.HandleTargetInput(__instance);
     }
 }

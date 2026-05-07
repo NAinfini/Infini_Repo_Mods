@@ -34,4 +34,4 @@ Improve shop readability, configuration, and multiplayer state consistency.
 - Purchase history can emit sorted diagnostic summaries such as `Health Pack:2, Upgrade B:1`.
 - Configurable `ItemStockOverride`, `UpgradeStockOverride`, and `HealthPackStockOverride` apply before `ShopManager.ShopInitialize()`.
 - Configurable `UpgradePriceMultiplier` applies after `ShopManager.UpgradeValueGet()`.
-- Purchase history currently records locally for diagnostics groundwork; network sync is not implemented yet.
+- Purchase history syncs compact sorted snapshots through Photon events and room properties for diagnostics.

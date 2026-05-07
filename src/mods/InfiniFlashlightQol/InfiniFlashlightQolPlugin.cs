@@ -25,8 +25,8 @@ public sealed class InfiniFlashlightQolPlugin : BaseUnityPlugin
     private void Awake()
     {
         _enabled = Config.Bind("InfiniFlashlightQol", "Enabled", true, "Enable flashlight brightness and range tuning.");
-        _intensityMultiplier = Config.Bind("InfiniFlashlightQol", "IntensityMultiplier", 1.5f, "Multiplier applied to flashlight intensity.");
-        _rangeMultiplier = Config.Bind("InfiniFlashlightQol", "RangeMultiplier", 1.25f, "Multiplier applied to flashlight range.");
+        _intensityMultiplier = Config.Bind("InfiniFlashlightQol", "IntensityMultiplier", 1.5f, new ConfigDescription("Multiplier applied to flashlight intensity.", new AcceptableValueRange<float>(0.25f, 5f)));
+        _rangeMultiplier = Config.Bind("InfiniFlashlightQol", "RangeMultiplier", 1.25f, new ConfigDescription("Multiplier applied to flashlight range.", new AcceptableValueRange<float>(0.25f, 5f)));
 
         _harmony = new Harmony(PluginGuid);
         _harmony.PatchAll(typeof(InfiniFlashlightQolPlugin).Assembly);

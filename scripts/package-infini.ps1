@@ -63,6 +63,10 @@ function Copy-PackageFiles {
 
 $coreDll = Join-Path $repoRoot "src/InfiniCore/bin/$Configuration/net48/InfiniCore.dll"
 $sharedCoreDll = Join-Path $repoRoot "src/REPOSuite.Core/bin/$Configuration/netstandard2.0/REPOSuite.Core.dll"
+$menuLibDll = Join-Path $repoRoot "src/InfiniMenuLib/bin/$Configuration/net48/InfiniMenuLib.dll"
+$configDll = Join-Path $repoRoot "src/InfiniConfig/bin/$Configuration/net48/InfiniConfig.dll"
+Copy-PackageFiles -PackageName "InfiniMenuLib" -DllPaths @($menuLibDll)
+Copy-PackageFiles -PackageName "InfiniConfig" -DllPaths @($configDll)
 Copy-PackageFiles -PackageName "InfiniCore" -DllPaths @($coreDll, $sharedCoreDll)
 
 Get-ChildItem -Path $modsRoot -Directory | Sort-Object Name | ForEach-Object {

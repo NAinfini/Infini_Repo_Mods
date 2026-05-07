@@ -18,7 +18,6 @@ public enum SuiteModuleId
     PerformanceGuard = 14,
     ExtractionControl = 15,
     ShopImprovements = 16,
-    InventoryCarryQol = 17,
     FlashlightQol = 18,
     DeathChat = 19
 }

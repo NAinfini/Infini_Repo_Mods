@@ -41,6 +41,9 @@ public sealed class InfiniTeamStatusHudPlugin : BaseUnityPlugin
     private ConfigEntry<bool>? _enabled;
     private ConfigEntry<KeyCode>? _holdExpandedKey;
     private GUIStyle? _style;
+    private PhysGrabCart? _cachedCart;
+    private ExtractionPoint? _cachedExtraction;
+    private float _nextReferenceRefreshAt;
 
     private void Awake()
     {
@@ -65,10 +68,34 @@ public sealed class InfiniTeamStatusHudPlugin : BaseUnityPlugin
         };
 
         var expanded = _holdExpandedKey is not null && Input.GetKey(_holdExpandedKey.Value);
+        if (expanded)
+        {
+            RefreshSceneReferences();
+        }
+
         GUI.Box(new Rect(12, 12, expanded ? 360 : 260, expanded ? 154 : 86), BuildHudText(expanded), _style);
     }
 
-    private static string BuildHudText(bool expanded)
+    private void RefreshSceneReferences()
+    {
+        if (Time.time < _nextReferenceRefreshAt)
+        {
+            return;
+        }
+
+        _nextReferenceRefreshAt = Time.time + 1f;
+        if (_cachedCart is null)
+        {
+            _cachedCart = Object.FindObjectOfType<PhysGrabCart>();
+        }
+
+        if (_cachedExtraction is null)
+        {
+            _cachedExtraction = Object.FindObjectOfType<ExtractionPoint>();
+        }
+    }
+
+    private string BuildHudText(bool expanded)
     {
         var player = PlayerController.instance;
         var avatar = player?.playerAvatarScript;
@@ -82,8 +109,8 @@ public sealed class InfiniTeamStatusHudPlugin : BaseUnityPlugin
             return $"{healthText}\n{staminaText}\n{timeText}";
         }
 
-        var cart = Object.FindObjectOfType<PhysGrabCart>();
-        var extraction = Object.FindObjectOfType<ExtractionPoint>();
+        var cart = _cachedCart;
+        var extraction = _cachedExtraction;
         var cartText = cart is null ? "Cart: ?" : $"Cart: {ItemsInCartCountRef(cart)} item(s), ${CartHaulCurrentRef(cart)}";
         var haulText = extraction is null ? "Haul: ?" : $"Haul: ${HaulCurrentRef(extraction)} / ${HaulGoalRef(extraction)}";
 

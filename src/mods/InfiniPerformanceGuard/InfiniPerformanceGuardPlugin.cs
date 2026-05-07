@@ -36,7 +36,7 @@ public sealed class InfiniPerformanceGuardPlugin : BaseUnityPlugin
     {
         _enabled = Config.Bind("InfiniPerformanceGuard", "Enabled", true, "Enable startup diagnostics and copyable debug reports.");
         _copyDebugReportKey = Config.Bind("InfiniPerformanceGuard", "CopyDebugReportKey", KeyCode.F8, "Key used to copy an Infini debug report to the clipboard.");
-        _joinWatchdogSeconds = Config.Bind("InfiniPerformanceGuard", "JoinWatchdogSeconds", 30f, "Seconds to wait before reporting a stuck lobby join.");
+        _joinWatchdogSeconds = Config.Bind("InfiniPerformanceGuard", "JoinWatchdogSeconds", 30f, new ConfigDescription("Seconds to wait before reporting a stuck lobby join.", new AcceptableValueRange<float>(5f, 120f)));
         _joinWatchdog = new JoinWatchdog(_joinWatchdogSeconds.Value);
 
         _harmony = new Harmony(PluginGuid);

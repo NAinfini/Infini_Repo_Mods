@@ -44,6 +44,7 @@ Add a lightweight, networked ping system for communication and object marking.
 - Core ping visuals clamp configured amount, frequency, and duration to explicit safety caps.
 - `InfiniPingSystem` patches the game's verified built-in `ItemEquippable.SendPing` path to make item pings more visible/configurable.
 - `InfiniPingSystem` exposes `MaxItemPingAmount`, `MaxItemPingFrequency`, and `MaxItemPingDuration` safety caps.
-- `InfiniPingSystem` adds networked world pings using a camera raycast, Photon RaiseEvent messages, cooldowns, duration, range, type cycling, and simple on-screen labels.
+- `InfiniPingSystem` adds networked world pings using a camera raycast, Photon RaiseEvent messages, cooldowns, duration, range, and simple on-screen labels.
 - World ping types include go, danger, item, door, enemy, cart, and extraction markers.
-- Radial wheel and object-following custom ping UI are not implemented yet.
+- Holding the ping key opens an IMGUI radial wheel after a configurable delay; releasing sends the selected ping type.
+- Object-following custom ping labels are implemented for Photon-backed raycast targets; if the object despawns, the marker falls back to the original hit position until it expires.

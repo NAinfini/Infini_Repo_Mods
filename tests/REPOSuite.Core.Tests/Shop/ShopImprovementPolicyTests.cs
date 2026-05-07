@@ -66,4 +66,31 @@ public sealed class ShopImprovementPolicyTests
             });
         Assert.Equal("Health Pack:2, Upgrade B:1", history.CreateSummary());
     }
+
+    [Fact]
+    public void PurchaseHistoryCanRoundTripSerializedSnapshots()
+    {
+        var history = new ShopPurchaseHistory();
+        history.RecordAdded("Health Pack");
+        history.RecordAdded("Upgrade B");
+        history.RecordAdded("Health Pack");
+
+        var serialized = history.SerializeSnapshot();
+
+        var restored = new ShopPurchaseHistory();
+        restored.MergeSerializedSnapshot(serialized);
+
+        Assert.Equal("Health Pack:2, Upgrade B:1", restored.CreateSummary());
+    }
+
+    [Fact]
+    public void PurchaseHistoryMergeUsesHighestKnownCount()
+    {
+        var history = new ShopPurchaseHistory();
+        history.RecordAdded("Health Pack");
+
+        history.MergeSerializedSnapshot("Health Pack:3|Upgrade B:1");
+
+        Assert.Equal("Health Pack:3, Upgrade B:1", history.CreateSummary());
+    }
 }

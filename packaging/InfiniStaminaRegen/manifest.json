@@ -1,7 +1,7 @@
 {
   "name": "InfiniStaminaRegen",
   "version_number": "0.1.0",
-  "website_url": "https://github.com/nainf/REPO_EndScreen",
+  "website_url": "https://github.com/NAinfini/Infini_Repo_Mods",
   "description": "Configurable passive stamina regeneration for R.E.P.O.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",

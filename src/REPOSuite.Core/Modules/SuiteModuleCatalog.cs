@@ -24,7 +24,6 @@ public static class SuiteModuleCatalog
         ModuleDescriptor.Create(SuiteModuleId.PerformanceGuard, "Performance Guard", "Detects failed hooks and risky runtime behavior."),
         ModuleDescriptor.Create(SuiteModuleId.ExtractionControl, "Extraction Control", "Prevents accidental extraction with readiness checks."),
         ModuleDescriptor.Create(SuiteModuleId.ShopImprovements, "Shop Improvements", "Improves shop visibility and state sync."),
-        ModuleDescriptor.Create(SuiteModuleId.InventoryCarryQol, "Inventory / Carry QoL", "Diagnostic package for inventory and carry policy work."),
         ModuleDescriptor.Create(SuiteModuleId.FlashlightQol, "Flashlight QoL", "Adds configurable flashlight behavior."),
         ModuleDescriptor.Create(SuiteModuleId.DeathChat, "Death Chat", "Diagnostic package for verified dead-player communication work.")
     };

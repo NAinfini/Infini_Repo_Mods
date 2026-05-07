@@ -4,22 +4,22 @@ namespace REPOSuite.Core.Extraction;
 
 public sealed class ExtractionControlPolicy
 {
-    public ExtractionControlPolicy(bool isEnabled, bool requireSecondPress, float confirmationWindowSeconds)
+    public ExtractionControlPolicy(bool isEnabled, bool requireConfirmation, float confirmationWindowSeconds)
     {
         IsEnabled = isEnabled;
-        RequireSecondPress = requireSecondPress;
+        RequireConfirmation = requireConfirmation;
         ConfirmationWindowSeconds = Math.Max(0, confirmationWindowSeconds);
     }
 
     public bool IsEnabled { get; }
 
-    public bool RequireSecondPress { get; }
+    public bool RequireConfirmation { get; }
 
     public float ConfirmationWindowSeconds { get; }
 
     public ExtractionControlDecision Evaluate(float pressedAtSeconds, float? lastBlockedPressAtSeconds)
     {
-        if (!IsEnabled || !RequireSecondPress)
+        if (!IsEnabled || !RequireConfirmation)
         {
             return new ExtractionControlDecision(allowActivation: true, blockedPressAtSeconds: null);
         }
@@ -31,5 +31,18 @@ public sealed class ExtractionControlPolicy
         }
 
         return new ExtractionControlDecision(allowActivation: false, blockedPressAtSeconds: pressedAtSeconds);
+    }
+
+    public ExtractionControlDecision EvaluateConfirmedButton(float pressedAtSeconds, float? confirmedAtSeconds)
+    {
+        if (!IsEnabled || !RequireConfirmation)
+        {
+            return new ExtractionControlDecision(allowActivation: true, blockedPressAtSeconds: null);
+        }
+
+        var allowed = confirmedAtSeconds.HasValue &&
+            pressedAtSeconds - confirmedAtSeconds.Value <= ConfirmationWindowSeconds;
+
+        return new ExtractionControlDecision(allowed, blockedPressAtSeconds: null);
     }
 }

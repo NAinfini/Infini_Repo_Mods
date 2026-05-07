@@ -24,7 +24,6 @@ This directory tracks the shared library and mod ideas for the R.E.P.O. mod suit
 - [Performance Guard](mods/performance-guard.md)
 - [Extraction Control](mods/extraction-control.md)
 - [Shop Improvements](mods/shop-improvements.md)
-- [Inventory / Carry QoL](mods/inventory-carry-qol.md)
 - [Flashlight QoL](mods/flashlight-qol.md)
 - [Death Chat](mods/death-chat.md)
 

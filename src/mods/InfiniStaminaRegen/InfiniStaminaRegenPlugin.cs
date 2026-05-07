@@ -26,8 +26,8 @@ public sealed class InfiniStaminaRegenPlugin : BaseUnityPlugin
     private void Awake()
     {
         _enabled = Config.Bind("InfiniStaminaRegen", "Enabled", true, "Enable passive stamina regeneration.");
-        _regenPerSecond = Config.Bind("InfiniStaminaRegen", "RegenPerSecond", 10f, "Stamina restored per second.");
-        _delayAfterSprintSeconds = Config.Bind("InfiniStaminaRegen", "DelayAfterSprintSeconds", 1f, "Seconds after sprinting before regeneration resumes.");
+        _regenPerSecond = Config.Bind("InfiniStaminaRegen", "RegenPerSecond", 10f, new ConfigDescription("Stamina restored per second.", new AcceptableValueRange<float>(0f, 100f)));
+        _delayAfterSprintSeconds = Config.Bind("InfiniStaminaRegen", "DelayAfterSprintSeconds", 1f, new ConfigDescription("Seconds after sprinting before regeneration resumes.", new AcceptableValueRange<float>(0f, 60f)));
 
         _harmony = new Harmony(PluginGuid);
         _harmony.PatchAll(typeof(InfiniStaminaRegenPlugin).Assembly);

@@ -31,4 +31,38 @@ public sealed class MorePlayersPolicy
     {
         return $"Everyone in the lobby should install the same More Players mod when using a {ResolveMaxPlayers(ConfiguredMaxPlayers)} player cap.";
     }
+
+    public string BuildLobbyCountText(int currentPlayers, int originalMaxPlayers)
+    {
+        return $"{Math.Max(0, currentPlayers)} / {ResolveMaxPlayers(originalMaxPlayers)}";
+    }
+
+    public string BuildLobbyRoomNameWithCount(string roomName, string countText)
+    {
+        var baseName = roomName ?? string.Empty;
+        var suffixStart = baseName.LastIndexOf(" (", StringComparison.Ordinal);
+        if (suffixStart >= 0 && baseName.EndsWith(")", StringComparison.Ordinal))
+        {
+            var suffix = baseName.Substring(suffixStart + 2, baseName.Length - suffixStart - 3);
+            if (IsLobbyCountSuffix(suffix))
+            {
+                baseName = baseName.Substring(0, suffixStart);
+            }
+        }
+
+        return $"{baseName} ({countText})";
+    }
+
+    private static bool IsLobbyCountSuffix(string suffix)
+    {
+        var separatorIndex = suffix.IndexOf('/');
+        if (separatorIndex < 0)
+        {
+            return false;
+        }
+
+        var left = suffix.Substring(0, separatorIndex).Trim();
+        var right = suffix.Substring(separatorIndex + 1).Trim();
+        return int.TryParse(left, out _) && int.TryParse(right, out _);
+    }
 }

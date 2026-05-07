@@ -7,11 +7,12 @@ Prevent accidental extraction and give the host/team clear extraction readiness 
 ## Features
 
 - Confirm extraction before activation
-- Require a second extraction button press within a configurable confirmation window
+- Spawn a physical confirm button at each extraction point
+- Require the confirm button before extraction activation
 - Prevent accidental extraction while loot is still being loaded
 - Warn if valuables are still in the cart or extraction zone
 - Warn if remaining known map value is detectable
-- Configurable confirmation behavior
+- Minimal configurable confirmation behavior
 - Host-authoritative extraction decision
 - Optional compact status for Team Status HUD
 
@@ -34,7 +35,12 @@ Prevent accidental extraction and give the host/team clear extraction readiness 
 ## Implemented Slice
 
 - `Enabled`: toggles the module.
-- `RequireSecondPress`: blocks the first extraction click and allows a confirming click.
-- `ConfirmationWindowSeconds`: controls how long the confirming click remains valid.
+- `RequireConfirmButton`: requires the spawned confirm button before extraction activation.
+- `ConfirmationWindowSeconds`: controls how long confirmation remains valid after pressing the spawned button.
 
-Current hook target: `ExtractionPoint.OnClick()` in R.E.P.O. 0.4.
+Current hook targets:
+
+- `ExtractionPoint.Start()`: creates a fixed runtime confirm button object.
+- `ExtractionPoint.OnClick()`: blocks activation until the button was confirmed inside the window.
+
+The confirm button uses fixed placement/size/text behavior in code; there are no scale, text, or offset configs.

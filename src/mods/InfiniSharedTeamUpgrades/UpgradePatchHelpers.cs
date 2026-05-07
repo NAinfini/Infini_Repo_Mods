@@ -6,4 +6,9 @@ internal static class UpgradePatchHelpers
     {
         InfiniSharedTeamUpgradesPlugin.RecordUpgrade(upgradeKey, instance);
     }
+
+    public static void Record(string upgradeKey, string eventId)
+    {
+        InfiniSharedTeamUpgradesPlugin.RecordUpgrade(upgradeKey, eventId);
+    }
 }

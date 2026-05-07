@@ -8,7 +8,6 @@ Migrated projects:
 - `InfiniExtractionControl`
 - `InfiniFlashlightQol`
 - `InfiniHealthRegen`
-- `InfiniInventoryCarryQol`
 - `InfiniLateJoin`
 - `InfiniMorePlayers`
 - `InfiniPingSystem`
@@ -25,5 +24,3 @@ Migrated projects:
 - `InfiniDeathChat`
 
 Keep shared logic in `REPOSuite.Core`/`InfiniCore`; standalone mod projects should only contain their BepInEx entrypoint, Harmony patches, and module-specific runtime glue.
-
-Some migrated projects are diagnostic shells until safe R.E.P.O. runtime hooks are verified. Their plugin logs explicitly state what is disabled.

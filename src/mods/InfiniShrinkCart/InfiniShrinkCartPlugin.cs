@@ -60,13 +60,13 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
         _enabled = Config.Bind("InfiniShrinkCart", "Enabled", true, "Enable verified Shrink Cart behavior.");
         _cartGuard = Config.Bind("InfiniShrinkCart", "CartGuard", true, "Prevent valuable value loss while inside a C.A.R.T.");
         _onlyValuables = Config.Bind("InfiniShrinkCart", "OnlyValuables", true, "Only shrink valuables inside C.A.R.T.");
-        _targetScaleMultiplier = Config.Bind("InfiniShrinkCart", "TargetScaleMultiplier", 0.5f, "Scale multiplier applied while an object is inside C.A.R.T.");
-        _minimumScaleMultiplier = Config.Bind("InfiniShrinkCart", "MinimumScaleMultiplier", 0.25f, "Smallest allowed scale multiplier.");
-        _scaleSpeedPerSecond = Config.Bind("InfiniShrinkCart", "ScaleSpeedPerSecond", 2f, "How quickly objects shrink or restore.");
+        _targetScaleMultiplier = Config.Bind("InfiniShrinkCart", "TargetScaleMultiplier", 0.5f, new ConfigDescription("Scale multiplier applied while an object is inside C.A.R.T.", new AcceptableValueRange<float>(0.1f, 1f)));
+        _minimumScaleMultiplier = Config.Bind("InfiniShrinkCart", "MinimumScaleMultiplier", 0.25f, new ConfigDescription("Smallest allowed scale multiplier.", new AcceptableValueRange<float>(0.1f, 1f)));
+        _scaleSpeedPerSecond = Config.Bind("InfiniShrinkCart", "ScaleSpeedPerSecond", 2f, new ConfigDescription("How quickly objects shrink or restore.", new AcceptableValueRange<float>(0.1f, 20f)));
         _adjustMass = Config.Bind("InfiniShrinkCart", "AdjustMass", false, "Adjust mass while objects are shrunk inside C.A.R.T.");
-        _massMultiplier = Config.Bind("InfiniShrinkCart", "MassMultiplier", 0.5f, "Mass multiplier while mass adjustment is enabled.");
+        _massMultiplier = Config.Bind("InfiniShrinkCart", "MassMultiplier", 0.5f, new ConfigDescription("Mass multiplier while mass adjustment is enabled.", new AcceptableValueRange<float>(0.1f, 2f)));
         _enemyInstakill = Config.Bind("InfiniShrinkCart", "EnemyInstakill", true, "Kill enemies placed inside C.A.R.T. using the game's verified EnemyHealth.Death flow.");
-        _enemyKillCooldownSeconds = Config.Bind("InfiniShrinkCart", "EnemyKillCooldownSeconds", 1f, "Minimum time between repeated C.A.R.T. kill attempts for the same enemy.");
+        _enemyKillCooldownSeconds = Config.Bind("InfiniShrinkCart", "EnemyKillCooldownSeconds", 1f, new ConfigDescription("Minimum time between repeated C.A.R.T. kill attempts for the same enemy.", new AcceptableValueRange<float>(0f, 10f)));
 
         _harmony = new Harmony(PluginGuid);
         _harmony.PatchAll(typeof(InfiniShrinkCartPlugin).Assembly);

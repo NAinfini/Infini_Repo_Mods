@@ -44,4 +44,6 @@ Share team upgrades consistently and sync upgrade state for late joiners.
 - Logs include compact upgrade summaries such as `health:1, energy:2`.
 - First live hooks record `ItemUpgradePlayerHealth`, `ItemUpgradePlayerEnergy`, `ItemUpgradePlayerSprintSpeed`, `ItemUpgradePlayerGrabStrength`, `ItemUpgradePlayerGrabRange`, and `ItemUpgradePlayerExtraJump` upgrade events.
 - Hosts publish the recorded team upgrade snapshot to Photon room properties.
-- Shared application of upgrade effects to other players is not implemented yet; each effect path must be verified before applying extra upgrades.
+- Hosts diff verified vanilla `playerUpgrade*` dictionaries around `ItemUpgrade.PlayerUpgrade` and apply missing teammate levels through the game's `PunManager.TesterUpgradeCommandRPC`.
+- Hosts sync late joiners to the team's highest verified vanilla upgrade levels after the joining player's SteamID is available.
+- Modded upgrade effect replay remains unsupported unless it uses the game's existing generic stat dictionary path safely.

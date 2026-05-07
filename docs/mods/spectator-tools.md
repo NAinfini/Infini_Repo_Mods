@@ -30,4 +30,5 @@ Improve spectator information and camera usability after a player dies.
 ## Implemented Slice
 
 - Core spectator target cycler supports next/previous target wrapping.
-- Live spectator camera/UI patches are not implemented yet.
+- `InfiniSpectatorTools` patches the verified `SpectateNameUI.SetName` path to add a compact dead-player marker to the existing spectator name UI.
+- Live spectator camera state changes are not implemented yet.

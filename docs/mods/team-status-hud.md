@@ -67,3 +67,8 @@ Show compact, useful team status information that helps players answer: what is 
 - Remaining map value must be marked as known remaining, not guaranteed total.
 - Expensive scans must be event-driven or rate-limited.
 - HUD entries should support decisions, not just display raw stats.
+
+## Implemented Slice
+
+- `InfiniTeamStatusHud` is buildable as an individual package.
+- HUD rendering is intentionally disabled and logs a warning until exact value/cart/player-state data providers and a non-overlapping UI surface are verified.

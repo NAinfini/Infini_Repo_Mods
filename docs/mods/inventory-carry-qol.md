@@ -30,4 +30,5 @@ Add configurable carry and inventory quality-of-life features without breaking m
 
 - Core policy resolves configured inventory slot count.
 - Core policy gates death-head inventory support behind an explicit toggle.
+- `InfiniInventoryCarryQol` is buildable as an individual package and logs the configured policy preview.
 - Live inventory slot and sync patches are not implemented yet.

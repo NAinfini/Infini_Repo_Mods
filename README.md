@@ -66,6 +66,11 @@ Implemented gameplay modules:
 - End Screen Summary
 - Shrink Cart
 - Ping System
+- Spectator Tools
+- Death Chat
+- Inventory / Carry QoL
+- Late Join
+- Team Status HUD
 
 Remaining gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
 
@@ -88,6 +93,11 @@ The repo is moving toward individual Thunderstore packages under the Infini seri
 - `InfiniEndScreenSummary`: standalone reliable stat tracker/log summary mod.
 - `InfiniShrinkCart`: standalone smooth valuable scaling and Cart Guard mod.
 - `InfiniPingSystem`: standalone built-in item Ping Plus mod.
+- `InfiniSpectatorTools`: standalone spectator name helper; camera rewrites are reserved.
+- `InfiniDeathChat`: standalone diagnostic package; text chat is already allowed by the game, voice routing is reserved.
+- `InfiniInventoryCarryQol`: standalone diagnostic package for inventory policy; live sync patches are reserved.
+- `InfiniLateJoin`: standalone diagnostic package; late-join runtime patching is reserved.
+- `InfiniTeamStatusHud`: standalone diagnostic package; HUD rendering is reserved.
 
 Package metadata lives in `packaging/<PackageName>/`. Individual mod projects live in `src/mods/<PackageName>/`.
 

@@ -4,23 +4,23 @@ Standalone Infini mod source projects live here.
 
 Migrated projects:
 
+- `InfiniEndScreenSummary`
+- `InfiniExtractionControl`
+- `InfiniFlashlightQol`
 - `InfiniHealthRegen`
+- `InfiniMorePlayers`
+- `InfiniPerformanceGuard`
+- `InfiniReviveHead`
+- `InfiniSafeZoneProtection`
+- `InfiniSharedHealthPacks`
+- `InfiniSharedTeamUpgrades`
+- `InfiniShopImprovements`
+- `InfiniShrinkCart`
 - `InfiniStaminaRegen`
 
 Pending migration:
 
-- `InfiniSharedHealthPacks`
-- `InfiniReviveHead`
-- `InfiniFlashlightQol`
-- `InfiniExtractionControl`
-- `InfiniPerformanceGuard`
-- `InfiniSafeZoneProtection`
-- `InfiniSharedTeamUpgrades`
-- `InfiniShopImprovements`
-- `InfiniEndScreenSummary`
-- `InfiniShrinkCart`
 - `InfiniPingSystem`
-- `InfiniMorePlayers`
 - `InfiniLateJoin`
 - `InfiniTeamStatusHud`
 - `InfiniSpectatorTools`

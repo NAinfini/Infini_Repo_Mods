@@ -57,8 +57,16 @@ Implemented gameplay modules:
 - Shared Health Packs
 - Revive Head
 - Flashlight QoL
+- Extraction Control
+- Performance Guard
+- Safe Zone Protection
+- Shop Improvements
+- Shared Team Upgrades
+- More Players
+- End Screen Summary
+- Shrink Cart Cart Guard
 
-Other gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
+Remaining gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
 
 ## Infini Package Layout
 
@@ -67,6 +75,17 @@ The repo is moving toward individual Thunderstore packages under the Infini seri
 - `InfiniCore`: shared required dependency.
 - `InfiniHealthRegen`: standalone health regeneration mod.
 - `InfiniStaminaRegen`: standalone stamina regeneration mod.
+- `InfiniSharedHealthPacks`: standalone shared health pack healing mod.
+- `InfiniReviveHead`: standalone death-head revive mod.
+- `InfiniFlashlightQol`: standalone flashlight tuning mod.
+- `InfiniExtractionControl`: standalone extraction confirmation mod.
+- `InfiniPerformanceGuard`: standalone diagnostics and join watchdog mod.
+- `InfiniSafeZoneProtection`: standalone safe-zone player damage protection mod.
+- `InfiniSharedTeamUpgrades`: standalone team upgrade tracker/snapshot mod.
+- `InfiniShopImprovements`: standalone configurable shop stock/price mod.
+- `InfiniMorePlayers`: standalone lobby cap mod.
+- `InfiniEndScreenSummary`: standalone reliable stat tracker/log summary mod.
+- `InfiniShrinkCart`: standalone Cart Guard value-loss protection mod.
 
 Package metadata lives in `packaging/<PackageName>/`. Individual mod projects live in `src/mods/<PackageName>/`.
 

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\Directory.Build.PluginReferences.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\REPOSuite.Core\REPOSuite.Core.csproj" Private="false" />
+    <ProjectReference Include="..\..\InfiniCore\InfiniCore.csproj" Private="false" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>InfiniReviveHead</AssemblyName>
+    <RootNamespace>InfiniReviveHead</RootNamespace>
+    <CopyFilesToPluginOutputDirectoryOnBuild>false</CopyFilesToPluginOutputDirectoryOnBuild>
+    <CopyFilesToPluginOutputDirectoryOnRun>false</CopyFilesToPluginOutputDirectoryOnRun>
+  </PropertyGroup>
+</Project>

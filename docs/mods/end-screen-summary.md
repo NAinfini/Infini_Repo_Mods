@@ -40,4 +40,6 @@ Show a level-end summary with reliable per-player stats and no guessed attributi
 
 - Core per-player summary tracker for enemy damage, enemies killed, valuables extracted, extracted value, value lost, deaths, damage taken, and time spent.
 - Plain-text formatter shows per-player `Enemy Damage` and `Valuables Extracted` without team totals.
-- Live gameplay attribution hooks are not implemented yet; they must be added only after each R.E.P.O. 0.4 event path is verified.
+- `InfiniEndScreenSummary` tracks verified R.E.P.O. 0.4 hooks for enemy damage, enemy kills, player damage taken, player deaths, and value lost.
+- The summary is logged through `InfiniCore` when `RunManager.ChangeLevel` completes or fails a level.
+- Valuables extracted per player is still core-only because a reliable player attribution path was not verified.

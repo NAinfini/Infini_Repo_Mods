@@ -36,3 +36,8 @@ Shrink valuables while they are inside a C.A.R.T so hauling is easier without pe
 - Normal damage and value loss return after the valuable leaves the cart.
 - Enemy kills must use the game's normal death flow so drops and rewards still happen.
 - Avoid full-scene scans every frame.
+
+## Implemented Slice
+
+- `InfiniShrinkCart` implements Cart Guard by blocking verified value-loss breaks for valuables while `PhysGrabObjectImpactDetector.inCart` is true.
+- Smooth shrinking, mass scaling, restoration, and enemy instakill are not implemented yet because they need a verified transform/state sync path and enemy death flow.

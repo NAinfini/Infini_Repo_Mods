@@ -30,4 +30,5 @@ Support larger lobbies while keeping lobby state, UI, and join behavior understa
 
 - Core policy resolves configured player cap with a hard limit.
 - Compatibility message explicitly says everyone should install the same lobby-size mod.
-- Live lobby cap patching is not implemented yet.
+- `InfiniMorePlayers` patches `GameManager.Awake`, `GameManager.SetMaxPlayers`, and `NetworkConnect.CreateLobby` to apply the configured cap to verified R.E.P.O. 0.4 lobby fields.
+- Late-join and lobby UI rewrite behavior are not implemented yet.

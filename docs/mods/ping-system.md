@@ -1,0 +1,39 @@
+# Ping System
+
+## Goal
+
+Add a lightweight, networked ping system for communication and object marking.
+
+## Features
+
+- Ping ground
+- Ping item or valuable
+- Ping door
+- Ping enemy
+- Ping cart
+- Ping extraction
+- Ping danger
+- Ping "come here"
+- Quick ping
+- Radial ping wheel
+- Smart target detection
+- Object-following pings
+- Native-looking highlight mode
+- Distance display
+- Configurable keybind
+- Configurable range, cooldown, and duration
+- Lightweight network events only
+
+## Core Dependencies
+
+- Ping target detector
+- Player registry
+- Network sync helpers
+- Suite logger
+
+## Design Rules
+
+- Network only ping create, update, and remove events.
+- Object-following pings must stop cleanly when the object despawns.
+- Door pings should show door state if detectable.
+- Cooldowns should prevent network spam.

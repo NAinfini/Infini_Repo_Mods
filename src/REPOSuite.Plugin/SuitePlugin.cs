@@ -3,6 +3,7 @@ using HarmonyLib;
 using REPOSuite.Core.Logging;
 using REPOSuite.Core.Modules;
 using REPOSuite.Plugin.Health;
+using REPOSuite.Plugin.Revive;
 using REPOSuite.Plugin.Stamina;
 
 namespace REPOSuite.Plugin;
@@ -23,6 +24,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
         _suiteLogger.Info("Core", $"{PluginName} {PluginVersion} starting.");
         HealthRegenModule.Initialize(Config, _suiteLogger);
         SharedHealthPacksModule.Initialize(Config, _suiteLogger);
+        ReviveHeadModule.Initialize(Config, _suiteLogger);
         StaminaRegenModule.Initialize(Config, _suiteLogger);
         RegisterInitialModules();
 
@@ -48,6 +50,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
                 SuiteModuleId.HealthRegen => HealthRegenModule.Instance?.IsEnabled == true,
                 SuiteModuleId.StaminaRegen => StaminaRegenModule.Instance?.IsEnabled == true,
                 SuiteModuleId.SharedHealthPacks => SharedHealthPacksModule.Instance?.IsEnabled == true,
+                SuiteModuleId.ReviveHead => ReviveHeadModule.Instance?.IsEnabled == true,
                 _ => false
             };
 

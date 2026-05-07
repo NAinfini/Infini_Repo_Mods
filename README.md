@@ -54,6 +54,7 @@ Implemented gameplay modules:
 
 - Health Regen
 - Stamina Regen
+- Shared Health Packs
 
 Other gameplay hooks are intentionally disabled until R.E.P.O. 0.4 method names and multiplayer state behavior are verified.
 

@@ -22,6 +22,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
     {
         _suiteLogger.Info("Core", $"{PluginName} {PluginVersion} starting.");
         HealthRegenModule.Initialize(Config, _suiteLogger);
+        SharedHealthPacksModule.Initialize(Config, _suiteLogger);
         StaminaRegenModule.Initialize(Config, _suiteLogger);
         RegisterInitialModules();
 
@@ -46,6 +47,7 @@ public sealed class SuitePlugin : BaseUnityPlugin
             {
                 SuiteModuleId.HealthRegen => HealthRegenModule.Instance?.IsEnabled == true,
                 SuiteModuleId.StaminaRegen => StaminaRegenModule.Instance?.IsEnabled == true,
+                SuiteModuleId.SharedHealthPacks => SharedHealthPacksModule.Instance?.IsEnabled == true,
                 _ => false
             };
 

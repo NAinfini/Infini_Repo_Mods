@@ -14,7 +14,7 @@ BepInEx mod suite for R.E.P.O. — download individual mods from the [Releases](
 | **InfiniSafeZoneProtection** | Prevent player damage and valuable loss inside truck and extraction zones. | Host |
 | **InfiniSharedTeamUpgrades** | Share upgrades across the whole team when one player buys. Syncs late joiners. | Host |
 | **InfiniShopImprovements** | Configurable shop stock, upgrade pricing, and team purchase summary HUD. | Host |
-| **InfiniMorePlayers** | Increase the lobby player cap up to 16 players. | Host |
+| **InfiniMorePlayers** | :warning: **Broken** — Increase the lobby player cap up to 16 players. Currently causes lobby hang. | Host |
 | **InfiniEndScreenSummary** | Detailed end-of-level stats summary with kills, damage, loot, and time. | No |
 | **InfiniShrinkCart** | Shrink valuables in the C.A.R.T., protect their value, and instakill enemies. | Host |
 | **InfiniPingSystem** | Networked world ping system with radial wheel, typed markers, and audio cues. | All |

@@ -30,4 +30,28 @@ public sealed class SpectatorTargetCyclerTests
 
         Assert.Equal("unknown", cycler.Current);
     }
+
+    [Fact]
+    public void OverlayPresentationFormatsTargetAndControls()
+    {
+        var overlay = SpectatorOverlayPresentation.Build(
+            targetName: " alice [DEAD] ",
+            nextKey: "E",
+            previousKey: "Q");
+
+        Assert.Equal("SPECTATING", overlay.ModeText);
+        Assert.Equal("alice", overlay.TargetText);
+        Assert.Equal("Q / E switch target", overlay.ControlsText);
+    }
+
+    [Fact]
+    public void OverlayPresentationDoesNotDuplicateMatchingControlKeys()
+    {
+        var overlay = SpectatorOverlayPresentation.Build(
+            targetName: "alice",
+            nextKey: "E",
+            previousKey: " E ");
+
+        Assert.Equal("E switch target", overlay.ControlsText);
+    }
 }

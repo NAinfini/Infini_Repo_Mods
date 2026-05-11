@@ -2,7 +2,6 @@
   <Import Project="..\..\Directory.Build.PluginReferences.props" />
 
   <ItemGroup>
-    <ProjectReference Include="..\..\REPOSuite.Core\REPOSuite.Core.csproj" Private="false" />
     <ProjectReference Include="..\..\InfiniCore\InfiniCore.csproj" Private="false" />
   </ItemGroup>
 
@@ -11,7 +10,5 @@
     <Nullable>enable</Nullable>
     <AssemblyName>InfiniPingSystem</AssemblyName>
     <RootNamespace>InfiniPingSystem</RootNamespace>
-    <CopyFilesToPluginOutputDirectoryOnBuild>false</CopyFilesToPluginOutputDirectoryOnBuild>
-    <CopyFilesToPluginOutputDirectoryOnRun>false</CopyFilesToPluginOutputDirectoryOnRun>
   </PropertyGroup>
 </Project>

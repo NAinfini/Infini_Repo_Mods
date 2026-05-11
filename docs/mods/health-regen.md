@@ -1,28 +1,18 @@
 # Health Regen
 
-## Goal
+Local-only passive health regeneration for the local player.
 
-Add configurable passive health regeneration without stacking incorrectly with upgrades or other suite modules.
+## Configuration
 
-## Features
+| Key | Description |
+|-----|-------------|
+| `Enabled` | Toggle the mod on/off |
+| `HealPerSecond` | Amount of health restored per second |
+| `DelayAfterDamage` | Seconds to wait after taking damage before regen resumes |
 
-- Configurable health regen amount
-- Configurable regen interval
-- Optional delay after taking damage
-- Configurable max health cap
-- Upgrade-aware behavior
-- Anti-stacking rules
-- Host/client sync rules
+## Behavior
 
-## Core Dependencies
-
-- Player registry
-- Host config sync
-- Suite logger
-
-## Design Rules
-
-- Regeneration should be timer-based, not frame-based.
-- Do not heal dead players unless explicitly configured.
-- Do not exceed the configured health cap.
-- Log when regen is disabled due to config or missing player state.
+- Detects damage by monitoring health decreases each frame.
+- After a damage event, waits `DelayAfterDamage` seconds before resuming regen.
+- Heals the local player only; no network sync or host authority.
+- Does not interact with upgrades or other healing sources.

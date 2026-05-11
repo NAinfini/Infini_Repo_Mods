@@ -2,9 +2,9 @@
   "name": "InfiniEndScreenSummary",
   "version_number": "0.1.0",
   "website_url": "https://github.com/NAinfini/Infini_Repo_Mods",
-  "description": "Reliable end-of-level stats for verified R.E.P.O. hooks.",
+  "description": "Shows a detailed end-of-level stats summary with kills, damage, loot, and time.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "nainf-InfiniCore-0.1.0"
+    "NAinfini-InfiniCore-0.1.0"
   ]
 }

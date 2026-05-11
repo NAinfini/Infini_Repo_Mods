@@ -1,8 +1,13 @@
 using BepInEx;
-using REPOSuite.Core.Logging;
+using BepInEx.Logging;
+using UnityEngine.SceneManagement;
 
 namespace InfiniCore;
 
+/// <summary>
+/// Core BepInEx plugin that bootstraps shared infrastructure for all Infini mods.
+/// Initializes the logging system, runtime host, and HUD scene hooks.
+/// </summary>
 [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
 public sealed class InfiniCorePlugin : BaseUnityPlugin
 {
@@ -10,13 +15,22 @@ public sealed class InfiniCorePlugin : BaseUnityPlugin
     public const string PluginName = "InfiniCore";
     public const string PluginVersion = "0.1.0";
 
-    private static readonly SuiteLogger SuiteLogger = new(SuiteLogLevel.Info, capacity: 200);
+    internal static ManualLogSource Log { get; private set; } = null!;
+    internal static InfiniLog CoreLog { get; private set; } = null!;
 
-    public static SuiteLogger SharedLogger => SuiteLogger;
+    /// <summary>
+    /// Creates a tagged logger that prefixes all messages with <c>[tag]</c>.
+    /// Call once in each mod's <c>Awake</c> and store the result.
+    /// </summary>
+    /// <param name="tag">Short identifier shown in log output (typically the mod name).</param>
+    public static InfiniLog CreateLog(string tag) => new InfiniLog(Log, tag);
 
     private void Awake()
     {
-        SuiteLogger.Info("InfiniCore", $"{PluginName} {PluginVersion} loaded.");
-        Logger.LogInfo($"{PluginName} loaded.");
+        Log = Logger;
+        CoreLog = new InfiniLog(Log, PluginName);
+        InfiniRuntimeHost.Ensure();
+        SceneManager.sceneLoaded += (scene, mode) => InfiniHud.OnSceneLoaded();
+        CoreLog.Lifecycle($"v{PluginVersion} loaded");
     }
 }

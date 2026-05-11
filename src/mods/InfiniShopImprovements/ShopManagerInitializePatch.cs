@@ -1,4 +1,6 @@
+using System;
 using HarmonyLib;
+using InfiniCore;
 
 namespace InfiniShopImprovements;
 
@@ -7,6 +9,14 @@ internal static class ShopManagerInitializePatch
 {
     private static void Prefix(ShopManager __instance)
     {
-        InfiniShopImprovementsPlugin.ApplyStockOverrides(__instance);
+        try
+        {
+            InfiniShopImprovementsPlugin.ResetRunState();
+            InfiniShopImprovementsPlugin.ApplyStockOverrides(__instance);
+        }
+        catch (Exception ex)
+        {
+            InfiniShopImprovementsPlugin.Log.Error("ShopInitialize patch failed", ex);
+        }
     }
 }

@@ -1,9 +1,10 @@
+using System;
+using System.Runtime.CompilerServices;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
 using InfiniCore;
-using REPOSuite.Core.Stamina;
-using System.Runtime.CompilerServices;
+using Photon.Pun;
 using UnityEngine;
 
 namespace InfiniStaminaRegen;
@@ -16,58 +17,105 @@ public sealed class InfiniStaminaRegenPlugin : BaseUnityPlugin
     public const string PluginName = "InfiniStaminaRegen";
     public const string PluginVersion = "0.1.0";
 
-    private static readonly ConditionalWeakTable<PlayerController, StaminaRegenState> States = new();
+    internal static InfiniLog Log { get; private set; } = null!;
+
+    private static readonly ConditionalWeakTable<PlayerController, RegenState> States = new();
     private static ConfigEntry<bool>? _enabled;
     private static ConfigEntry<float>? _regenPerSecond;
-    private static ConfigEntry<float>? _delayAfterSprintSeconds;
-    private Harmony? _harmony;
-    private static bool _loggedApplied;
+    private static ConfigEntry<float>? _delayAfterSprint;
+    private static ConfigEntry<float>? _rampMax;
+    private static ConfigEntry<float>? _rampSeconds;
+
+    private static readonly AccessTools.FieldRef<PlayerAvatar, bool>? DeadSetRef =
+        SafeAccessTools.SafeFieldRef<PlayerAvatar, bool>("deadSet");
 
     private void Awake()
     {
-        _enabled = Config.Bind("InfiniStaminaRegen", "Enabled", true, "Enable passive stamina regeneration.");
-        _regenPerSecond = Config.Bind("InfiniStaminaRegen", "RegenPerSecond", 10f, new ConfigDescription("Stamina restored per second.", new AcceptableValueRange<float>(0f, 100f)));
-        _delayAfterSprintSeconds = Config.Bind("InfiniStaminaRegen", "DelayAfterSprintSeconds", 1f, new ConfigDescription("Seconds after sprinting before regeneration resumes.", new AcceptableValueRange<float>(0f, 60f)));
+        Log = InfiniCorePlugin.CreateLog(PluginName);
 
-        _harmony = new Harmony(PluginGuid);
-        _harmony.PatchAll(typeof(InfiniStaminaRegenPlugin).Assembly);
-        InfiniCorePlugin.SharedLogger.Info(PluginName, $"{PluginName} loaded.");
+        _enabled = Config.Bind("StaminaRegen", "Enabled", true, "Enable passive stamina regeneration.");
+        _regenPerSecond = Config.Bind("StaminaRegen", "RegenPerSecond", 3f,
+            new ConfigDescription("Stamina restored per second.", new AcceptableValueRange<float>(0f, 100f)));
+        _delayAfterSprint = Config.Bind("StaminaRegen", "DelayAfterSprint", 1f,
+            new ConfigDescription("Seconds after sprinting before regen starts.", new AcceptableValueRange<float>(0f, 60f)));
+        _rampMax = Config.Bind("StaminaRegen", "RampMaxMultiplier", 1.5f,
+            new ConfigDescription("Max regen multiplier after ramp completes.", new AcceptableValueRange<float>(1f, 5f)));
+        _rampSeconds = Config.Bind("StaminaRegen", "RampSeconds", 3f,
+            new ConfigDescription("Seconds to reach max regen multiplier.", new AcceptableValueRange<float>(0f, 30f)));
+
+        Log.Config("Enabled", _enabled.Value);
+        Log.Config("RegenPerSecond", _regenPerSecond.Value);
+        Log.Config("DelayAfterSprint", _delayAfterSprint.Value);
+
+        new Harmony(PluginGuid).PatchAll(typeof(InfiniStaminaRegenPlugin).Assembly);
+        Log.Lifecycle($"v{PluginVersion} loaded");
     }
 
-    private void OnDestroy()
+    internal static void Tick(PlayerController controller, float dt)
     {
-        _harmony?.UnpatchSelf();
-    }
-
-    internal static void Tick(PlayerController playerController, float deltaTimeSeconds)
-    {
-        if (playerController is null || _enabled is null || _regenPerSecond is null || _delayAfterSprintSeconds is null)
+        if (controller == null) return;
+        if (_enabled?.Value != true)
         {
+            Log.DebugOnce("tick_disabled", "Tick skipped — mod disabled");
+            return;
+        }
+        if (!GameState.IsInLevel() && !GameState.IsInArena() && !GameState.IsInShop())
+        {
+            Log.DebugOnce("tick_wrong_scene", "Tick skipped — not in level/arena/shop");
             return;
         }
 
-        var state = States.GetOrCreateValue(playerController);
-        var policy = new StaminaRegenPolicy(_enabled.Value, _regenPerSecond.Value, _delayAfterSprintSeconds.Value);
-        var currentStamina = playerController.EnergyCurrent;
-        var result = policy.Tick(
-            currentStamina,
-            playerController.EnergyStart,
-            playerController.sprinting,
-            Mathf.Max(0, deltaTimeSeconds),
-            state.SecondsSinceSprint);
+        var isLocal = ReferenceEquals(PlayerController.instance, controller);
+        if (PhotonNetwork.InRoom && !isLocal) return;
 
-        state.SecondsSinceSprint = result.SecondsSinceSprint;
-        playerController.EnergyCurrent = result.Stamina;
+        if (DeadSetRef != null && PlayerAvatar.instance != null && DeadSetRef(PlayerAvatar.instance)) return;
 
-        if (!_loggedApplied && result.Stamina > currentStamina)
+        var state = States.GetOrCreateValue(controller);
+        var current = controller.EnergyCurrent;
+        var max = controller.EnergyStart;
+        if (max <= 0f) return;
+
+        var clampedDt = Math.Min(dt, 0.25f);
+
+        if (controller.sprinting)
         {
-            InfiniCorePlugin.SharedLogger.Info(PluginName, "Applied stamina successfully.");
-            _loggedApplied = true;
+            state.TimeSinceSprint = 0f;
+            return;
         }
+
+        state.TimeSinceSprint += clampedDt;
+        if (state.TimeSinceSprint < _delayAfterSprint!.Value) return;
+        if (current >= max) return;
+
+        var rampTime = state.TimeSinceSprint - _delayAfterSprint.Value;
+        var rampDuration = Math.Max(0.01f, _rampSeconds!.Value);
+        var rampFactor = 1f + (_rampMax!.Value - 1f) * Mathf.Clamp01(rampTime / rampDuration);
+
+        var regen = _regenPerSecond!.Value * rampFactor * clampedDt;
+        controller.EnergyCurrent = Mathf.Min(max, current + regen);
     }
 
-    private sealed class StaminaRegenState
+    private sealed class RegenState
     {
-        public float SecondsSinceSprint { get; set; }
+        public float TimeSinceSprint;
+    }
+}
+
+[HarmonyPatch(typeof(PlayerController), "Start")]
+internal static class PlayerControllerStartPatch
+{
+    private static void Postfix(PlayerController __instance)
+    {
+        try
+        {
+            if (__instance == null) return;
+            if (__instance.GetComponent<StaminaRegenBehaviour>() != null) return;
+            var behaviour = __instance.gameObject.AddComponent<StaminaRegenBehaviour>();
+            behaviour.PlayerController = __instance;
+        }
+        catch (Exception ex)
+        {
+            InfiniStaminaRegenPlugin.Log.Error("PlayerController.Start patch failed", ex);
+        }
     }
 }

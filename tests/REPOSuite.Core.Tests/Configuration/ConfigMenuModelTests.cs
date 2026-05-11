@@ -41,4 +41,63 @@ public sealed class ConfigMenuModelTests
 
         Assert.Equal("Visible", group.Sections.Single().Entries.Single().Key);
     }
+
+    [Fact]
+    public void BuildSummaryCountsGroupsSettingsAndEnabledModules()
+    {
+        var groups = ConfigMenuModel.BuildGroups(new[]
+        {
+            new ConfigMenuEntry("InfiniA", "General", "Enabled", typeof(bool), true, null, null),
+            new ConfigMenuEntry("InfiniA", "General", "Amount", typeof(float), 1.5f, 0f, 5f),
+            new ConfigMenuEntry("InfiniB", "General", "Enabled", typeof(bool), false, null, null)
+        });
+
+        var summary = ConfigMenuModel.BuildSummary(groups);
+
+        Assert.Equal(2, summary.ModuleCount);
+        Assert.Equal(3, summary.SettingCount);
+        Assert.Equal(1, summary.EnabledModuleCount);
+        Assert.Equal("1 / 2 enabled", summary.EnabledModulesText);
+    }
+
+    [Fact]
+    public void FilterGroupsMatchesPluginSectionOrKey()
+    {
+        var groups = ConfigMenuModel.BuildGroups(new[]
+        {
+            new ConfigMenuEntry("InfiniHud", "Display", "ShowNavigation", typeof(bool), true, null, null),
+            new ConfigMenuEntry("InfiniShop", "Economy", "UpgradePriceMultiplier", typeof(float), 1f, 0f, 5f)
+        });
+
+        var filtered = ConfigMenuModel.FilterGroups(groups, "nav").Single();
+
+        Assert.Equal("InfiniHud", filtered.PluginName);
+        Assert.Equal("ShowNavigation", filtered.Sections.Single().Entries.Single().Key);
+    }
+
+    [Fact]
+    public void OptionText_FormatsAcceptedOptions()
+    {
+        var model = new ConfigMenuEntry(
+            "InfiniTest",
+            "General",
+            "Mode",
+            typeof(string),
+            "Fast",
+            null,
+            null,
+            options: new[] { "Safe", "Fast" });
+
+        Assert.True(model.HasOptions);
+        Assert.Equal("Safe / Fast", model.OptionText);
+    }
+
+    [Fact]
+    public void OptionText_EmptyWhenOptionsAreMissing()
+    {
+        var model = new ConfigMenuEntry("InfiniTest", "General", "Name", typeof(string), "Crew", null, null);
+
+        Assert.False(model.HasOptions);
+        Assert.Equal(string.Empty, model.OptionText);
+    }
 }

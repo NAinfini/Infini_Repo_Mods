@@ -1,4 +1,6 @@
+using System;
 using HarmonyLib;
+using InfiniCore;
 
 namespace InfiniEndScreenSummary;
 
@@ -7,6 +9,13 @@ internal static class PlayerAvatarDeathPatch
 {
     private static void Prefix(PlayerAvatar __instance)
     {
-        InfiniEndScreenSummaryPlugin.RecordPlayerDeath(__instance);
+        try
+        {
+            InfiniEndScreenSummaryPlugin.RecordPlayerDeath(__instance);
+        }
+        catch (Exception ex)
+        {
+            InfiniEndScreenSummaryPlugin.Log.Error("PlayerAvatarDeathPatch patch failed", ex);
+        }
     }
 }

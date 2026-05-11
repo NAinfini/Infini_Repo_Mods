@@ -11,7 +11,6 @@ Migrated projects:
 - `InfiniLateJoin`
 - `InfiniMorePlayers`
 - `InfiniPingSystem`
-- `InfiniPerformanceGuard`
 - `InfiniReviveHead`
 - `InfiniSafeZoneProtection`
 - `InfiniSharedHealthPacks`
@@ -21,6 +20,5 @@ Migrated projects:
 - `InfiniSpectatorTools`
 - `InfiniStaminaRegen`
 - `InfiniTeamStatusHud`
-- `InfiniDeathChat`
 
 Keep shared logic in `REPOSuite.Core`/`InfiniCore`; standalone mod projects should only contain their BepInEx entrypoint, Harmony patches, and module-specific runtime glue.

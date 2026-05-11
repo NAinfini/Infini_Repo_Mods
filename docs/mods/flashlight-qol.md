@@ -1,27 +1,16 @@
 # Flashlight QoL
 
-## Goal
+Multiplies flashlight intensity and range when turned on.
 
-Improve flashlight usefulness with configurable lighting behavior while keeping state handling multiplayer-safe.
+## Configuration
 
-## Features
+| Key | Description |
+|-----|-------------|
+| `Enabled` | Toggle the mod on/off |
+| `IntensityMultiplier` | Multiplier applied to flashlight intensity |
+| `RangeMultiplier` | Multiplier applied to flashlight range |
 
-- Configurable flashlight brightness
-- Configurable flashlight range
-- Configurable flashlight intensity
-- Optional battery or usage behavior if the game supports it
-- Multiplayer-safe state handling
+## Behavior
 
-## Core Dependencies
-
-- Player registry
-- Host config sync
-- Network sync helpers, if flashlight state needs syncing
-- Suite logger
-
-## Design Rules
-
-- Lighting changes should be local unless gameplay state needs sync.
-- Do not create unnecessary network traffic for purely visual settings.
-- Battery or usage changes must be explicit and configurable.
-- Log unsupported flashlight hooks clearly.
+- Harmony patches `FlashlightController.LightOn` to apply multipliers.
+- Local-only; no multiplayer sync or battery behavior changes.

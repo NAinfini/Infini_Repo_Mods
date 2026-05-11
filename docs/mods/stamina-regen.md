@@ -1,28 +1,18 @@
 # Stamina Regen
 
-## Goal
+Local-only stamina regeneration with configurable ramp.
 
-Add configurable stamina regeneration behavior that works cleanly with vanilla and modded stamina upgrades.
+## Configuration
 
-## Features
+| Key | Description |
+|-----|-------------|
+| `Enabled` | Toggle the mod on/off |
+| `RegenPerSecond` | Stamina restored per second |
+| `DelayAfterSprint` | Seconds to wait after sprinting before regen resumes |
 
-- Configurable stamina regen rate
-- Optional delay after sprinting
-- Upgrade-aware stamina multiplier
-- Anti-stacking with vanilla or modded upgrades
-- Host-authoritative config
-- Toggleable per lobby or profile
+## Behavior
 
-## Core Dependencies
-
-- Player registry
-- Upgrade state tracker
-- Host config sync
-- Suite logger
-
-## Design Rules
-
-- Prefer modifying stamina behavior through targeted hooks.
-- Avoid every-frame recalculation unless the game requires it.
-- Do not override upgrade effects silently.
-- Log detected upgrade interactions in debug mode.
+- Only active in level, arena, and shop scenes.
+- Waits `DelayAfterSprint` seconds after sprinting stops before regenerating.
+- Local-only; no host-authoritative config or network sync.
+- Does not interact with stamina upgrades.

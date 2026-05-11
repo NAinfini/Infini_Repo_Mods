@@ -1,45 +1,32 @@
 # Shrink Cart
 
-## Goal
+Shrinks objects placed in the C.A.R.T based on their game size category, with configurable mass scaling and enemy instakill.
 
-Shrink valuables while they are inside a C.A.R.T so hauling is easier without permanently modifying objects or breaking cart tools.
+## Configuration
 
-## Target Features
+| Key | Description |
+|-----|-------------|
+| `Enabled` | Toggle the mod on/off |
+| `CartGuard` | Block value-loss breaks for valuables while in cart |
+| `OnlyValuables` | Only shrink valuables (skip non-valuable objects) |
+| `ScaleTiny` | Scale multiplier for Tiny valuables |
+| `ScaleSmall` | Scale multiplier for Small valuables |
+| `ScaleMedium` | Scale multiplier for Medium valuables |
+| `ScaleBig` | Scale multiplier for Big valuables |
+| `ScaleWide` | Scale multiplier for Wide valuables |
+| `ScaleTall` | Scale multiplier for Tall valuables |
+| `ScaleVeryTall` | Scale multiplier for Very Tall valuables |
+| `ScaleFallback` | Scale multiplier for uncategorized items |
+| `ScaleSpeedPerSecond` | How fast objects scale down/up |
+| `CartMassMultiplier` | Mass multiplier for all items in cart |
+| `EnemyInstakill` | Kill enemies placed in the cart |
+| `EnemyKillCooldownSeconds` | Cooldown between enemy kills |
 
-- Smooth valuable scaling inside C.A.R.T
-- Safe minimum and maximum scale limits
-- Gradual restoration after leaving cart
-- Valuable-only shrinking by default
-- Configurable shrink amount, speed, delay, and limits
-- Optional mass scaling with clamps
-- Per-valuable override support
-- Modded valuable support if possible
-- Prevent valuables in cart from taking damage or losing value
-- Enemy instakill inside cart through the verified `EnemyHealth.Death` flow
-- Proper enemy death flow with orb drops
-- Late-join cart and scale state sync
-- Host-authoritative config
+## Behavior
 
-## Core Dependencies
-
-- Cart tracker
-- Valuable tracker
-- Network sync helpers
-- Suite logger
-- Host config sync
-
-## Design Rules
-
-- Do not shrink non-valuables by default.
-- Do not permanently modify scale or mass.
-- Damage protection applies only while a valuable is detected inside the cart.
-- Normal damage and value loss return after the valuable leaves the cart.
-- Enemy kills must use the game's normal death flow so drops and rewards still happen.
-- Avoid full-scene scans every frame.
-
-## Implemented Slice
-
-- `InfiniShrinkCart` implements Cart Guard by blocking verified value-loss breaks for valuables while `PhysGrabObjectImpactDetector.inCart` is true.
-- `InfiniShrinkCart` smoothly scales valuables detected in `PhysGrabCart.itemsInCart` and restores their original scale after they leave the cart.
-- Optional mass scaling is implemented through the game's verified `PhysGrabObject.OverrideMass` and `ResetMass` APIs.
-- Enemy instakill is implemented for enemies detected in `PhysGrabCart.itemsInCart` by calling the game's verified `EnemyHealth.Death(Vector3)` method.
+- Resolves item size category from the game's `LevelValuables` presets (Tiny, Small, Medium, Big, Wide, Tall, VeryTall).
+- Tracks objects in `PhysGrabCart.itemsInCart` and smoothly scales them toward the configured multiplier for their category.
+- Restores original scale after objects leave the cart.
+- Cart Guard blocks verified value-loss breaks while `PhysGrabObjectImpactDetector.inCart` is true.
+- Cart mass multiplier uses `PhysGrabObject.OverrideMass` and `ResetMass` when the multiplier differs from 1.
+- Enemy instakill sets health to zero and calls `EnemyHealth.Death()` for enemies detected in cart, triggering the full death sequence including orb drops.

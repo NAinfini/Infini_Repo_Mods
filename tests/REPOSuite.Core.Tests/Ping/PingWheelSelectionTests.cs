@@ -25,4 +25,37 @@ public sealed class PingWheelSelectionTests
         Assert.Equal(1, PingWheelSelection.GetSelectedIndex(deltaX: 100, deltaY: 100, deadZoneRadius: 30, optionCount: 8));
         Assert.Equal(5, PingWheelSelection.GetSelectedIndex(deltaX: -100, deltaY: -100, deadZoneRadius: 30, optionCount: 8));
     }
+
+    [Fact]
+    public void ResolveReleaseSelectionCancelsWhenWheelOpenAndPointerInsideDeadZone()
+    {
+        var selection = PingWheelSelection.ResolveReleaseSelection(
+            wheelVisible: true,
+            selectedIndex: null,
+            quickPingIndex: 0);
+
+        Assert.Null(selection);
+    }
+
+    [Fact]
+    public void ResolveReleaseSelectionUsesQuickPingWhenWheelWasNotOpened()
+    {
+        var selection = PingWheelSelection.ResolveReleaseSelection(
+            wheelVisible: false,
+            selectedIndex: null,
+            quickPingIndex: 0);
+
+        Assert.Equal(0, selection);
+    }
+
+    [Fact]
+    public void ResolveReleaseSelectionUsesSelectedWheelIndex()
+    {
+        var selection = PingWheelSelection.ResolveReleaseSelection(
+            wheelVisible: true,
+            selectedIndex: 3,
+            quickPingIndex: 0);
+
+        Assert.Equal(3, selection);
+    }
 }

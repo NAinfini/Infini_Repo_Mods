@@ -48,4 +48,38 @@ public sealed class SafeZoneProtectionPolicyTests
 
         Assert.False(policy.ShouldBlockPlayerDamage(isInTruck: false, isInExtraction: false));
     }
+
+    [Fact]
+    public void ShouldBlockValuableDamageReturnsTrueForValuableInProtectedTruck()
+    {
+        var policy = new SafeZoneProtectionPolicy(
+            isEnabled: true,
+            protectTruck: true,
+            protectExtraction: false);
+
+        Assert.True(policy.ShouldBlockValuableDamage(isValuable: true, isInTruck: true, isInExtraction: false));
+    }
+
+    [Fact]
+    public void ShouldBlockValuableDamageReturnsTrueForValuableInProtectedExtraction()
+    {
+        var policy = new SafeZoneProtectionPolicy(
+            isEnabled: true,
+            protectTruck: false,
+            protectExtraction: true);
+
+        Assert.True(policy.ShouldBlockValuableDamage(isValuable: true, isInTruck: false, isInExtraction: true));
+    }
+
+    [Fact]
+    public void ShouldBlockValuableDamageReturnsFalseForNonValuableOrUnprotectedZone()
+    {
+        var policy = new SafeZoneProtectionPolicy(
+            isEnabled: true,
+            protectTruck: true,
+            protectExtraction: false);
+
+        Assert.False(policy.ShouldBlockValuableDamage(isValuable: false, isInTruck: true, isInExtraction: false));
+        Assert.False(policy.ShouldBlockValuableDamage(isValuable: true, isInTruck: false, isInExtraction: true));
+    }
 }

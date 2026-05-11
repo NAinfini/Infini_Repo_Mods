@@ -1,4 +1,6 @@
+using System;
 using HarmonyLib;
+using InfiniCore;
 
 namespace InfiniShopImprovements;
 
@@ -7,6 +9,13 @@ internal static class ShopManagerShoppingListItemAddPatch
 {
     private static void Postfix(ItemAttributes item)
     {
-        InfiniShopImprovementsPlugin.RecordAdded(item);
+        try
+        {
+            InfiniShopImprovementsPlugin.RecordAdded(item);
+        }
+        catch (Exception ex)
+        {
+            InfiniShopImprovementsPlugin.Log.Error("ShoppingListItemAdd patch failed", ex);
+        }
     }
 }

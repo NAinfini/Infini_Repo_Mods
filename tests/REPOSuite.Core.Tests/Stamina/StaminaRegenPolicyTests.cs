@@ -47,4 +47,49 @@ public sealed class StaminaRegenPolicyTests
         Assert.Equal(50, result.Stamina);
         Assert.Equal(0, result.SecondsSinceSprint);
     }
+
+    [Fact]
+    public void TickAppliesRampBonusAfterSprintDelay()
+    {
+        var policy = new StaminaRegenPolicy(
+            isEnabled: true,
+            regenPerSecond: 10,
+            delayAfterSprintSeconds: 1,
+            rampMaxMultiplier: 2,
+            rampSeconds: 3);
+
+        var result = policy.Tick(currentStamina: 20, maxStamina: 100, isSprinting: false, deltaTimeSeconds: 1, secondsSinceSprint: 1.5f);
+
+        Assert.Equal(35, result.Stamina);
+        Assert.Equal(2.5f, result.SecondsSinceSprint);
+    }
+
+    [Fact]
+    public void TickPreservesBaseRegenWhenRampIsDisabled()
+    {
+        var policy = new StaminaRegenPolicy(
+            isEnabled: true,
+            regenPerSecond: 10,
+            delayAfterSprintSeconds: 1,
+            rampMaxMultiplier: 1,
+            rampSeconds: 3);
+
+        var result = policy.Tick(currentStamina: 20, maxStamina: 100, isSprinting: false, deltaTimeSeconds: 1, secondsSinceSprint: 3);
+
+        Assert.Equal(30, result.Stamina);
+        Assert.Equal(4, result.SecondsSinceSprint);
+    }
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NegativeInfinity)]
+    public void TickSanitizesInvalidRuntimeStamina(float currentStamina)
+    {
+        var policy = new StaminaRegenPolicy(isEnabled: true, regenPerSecond: 10, delayAfterSprintSeconds: 0);
+
+        var result = policy.Tick(currentStamina, maxStamina: 100, isSprinting: false, deltaTimeSeconds: 1, secondsSinceSprint: 10);
+
+        Assert.Equal(10, result.Stamina);
+    }
 }

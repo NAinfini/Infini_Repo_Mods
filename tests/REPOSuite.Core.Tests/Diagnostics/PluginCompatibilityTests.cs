@@ -43,6 +43,43 @@ public sealed class PluginCompatibilityTests
     }
 
     [Fact]
+    public void CompareReportsLocalOnlyPluginWhenRequested()
+    {
+        var local = new[]
+        {
+            new InstalledPluginInfo("nainf.repo.suite", "REPO Suite", "0.1.0"),
+            new InstalledPluginInfo("extra.local", "Extra Local Mod", "2.0.0")
+        };
+        var host = new[]
+        {
+            new InstalledPluginInfo("nainf.repo.suite", "REPO Suite", "0.1.0")
+        };
+
+        var report = PluginCompatibilityReport.Compare(local, host, includeLocalOnlyPlugins: true);
+
+        Assert.False(report.IsCompatible);
+        Assert.Contains(report.Issues, issue => issue.Contains("Local-only plugin Extra Local Mod", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void CompareIgnoresLocalOnlyPluginByDefault()
+    {
+        var local = new[]
+        {
+            new InstalledPluginInfo("nainf.repo.suite", "REPO Suite", "0.1.0"),
+            new InstalledPluginInfo("extra.local", "Extra Local Mod", "2.0.0")
+        };
+        var host = new[]
+        {
+            new InstalledPluginInfo("nainf.repo.suite", "REPO Suite", "0.1.0")
+        };
+
+        var report = PluginCompatibilityReport.Compare(local, host);
+
+        Assert.True(report.IsCompatible);
+    }
+
+    [Fact]
     public void SerializeRoundTripsInstalledPluginList()
     {
         var plugins = new[]
@@ -68,5 +105,13 @@ public sealed class PluginCompatibilityTests
 
         Assert.False(watchdog.IsStuck(nowSeconds: 24.9f));
         Assert.True(watchdog.IsStuck(nowSeconds: 25.1f));
+    }
+
+    [Fact]
+    public void BuildMarkerIncludesModuleVersionPhaseAndUtcTimestamp()
+    {
+        var marker = RuntimeDiagnosticMarker.Build("InfiniCore", "0.1.0", "Awake", new DateTimeOffset(2026, 5, 7, 18, 30, 0, TimeSpan.Zero));
+
+        Assert.Equal("InfiniDiagnostics marker module=InfiniCore version=0.1.0 phase=Awake utc=2026-05-07T18:30:00.0000000+00:00", marker);
     }
 }

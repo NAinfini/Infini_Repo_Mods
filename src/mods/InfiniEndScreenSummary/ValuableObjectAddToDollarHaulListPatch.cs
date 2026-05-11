@@ -1,4 +1,6 @@
+using System;
 using HarmonyLib;
+using InfiniCore;
 
 namespace InfiniEndScreenSummary;
 
@@ -7,6 +9,14 @@ internal static class ValuableObjectAddToDollarHaulListPatch
 {
     private static void Prefix(ValuableObject __instance)
     {
-        InfiniEndScreenSummaryPlugin.RecordValuableExtracted(__instance);
+        try
+        {
+            if (__instance != null)
+                InfiniEndScreenSummaryPlugin.RecordValuableExtracted(__instance);
+        }
+        catch (Exception ex)
+        {
+            InfiniEndScreenSummaryPlugin.Log.Error("ValuableObjectAddToDollarHaulList patch failed", ex);
+        }
     }
 }

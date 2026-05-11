@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\Directory.Build.PluginReferences.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\InfiniCore\InfiniCore.csproj" Private="false" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>InfiniEnemyOrbs</AssemblyName>
+    <RootNamespace>InfiniEnemyOrbs</RootNamespace>
+  </PropertyGroup>
+</Project>

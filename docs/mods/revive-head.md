@@ -1,29 +1,17 @@
 # Revive Head
 
-## Goal
+Revive dead players by bringing their death head to the truck or extraction point.
 
-Revive players when their head reaches the truck or extraction zone, depending on config.
+## Configuration
 
-## Features
+| Key | Description |
+|-----|-------------|
+| `Enabled` | Toggle the mod on/off |
+| `ReviveInTruck` | Allow revival when head reaches the truck |
+| `ReviveInExtraction` | Allow revival when head reaches an extraction point |
 
-- Revive when head reaches truck
-- Revive when head reaches extraction zone
-- Configurable revive health
-- Optional revive cost or penalty
-- Optional revive limit per level
-- Clear behavior for late joiners and spectators
+## Behavior
 
-## Core Dependencies
-
-- Player registry
-- Cart/extraction zone detection if reusable
-- Network sync helpers
-- Host config sync
-- Suite logger
-
-## Design Rules
-
-- Revival must use the game's normal revive flow where possible.
-- Do not revive repeatedly from the same trigger.
-- Revive limits reset at level start.
-- Log failed revive attempts and missing player references.
+- Uses `ConditionalWeakTable` for per-head state tracking.
+- Draws a HUD marker showing revival progress.
+- No revive cost, revive limits, or late-joiner handling.

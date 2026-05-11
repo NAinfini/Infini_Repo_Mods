@@ -1,9 +1,10 @@
+using System;
+using System.Runtime.CompilerServices;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
 using InfiniCore;
-using REPOSuite.Core.Health;
-using System.Runtime.CompilerServices;
+using Photon.Pun;
 using UnityEngine;
 
 namespace InfiniHealthRegen;
@@ -16,84 +17,100 @@ public sealed class InfiniHealthRegenPlugin : BaseUnityPlugin
     public const string PluginName = "InfiniHealthRegen";
     public const string PluginVersion = "0.1.0";
 
-    private static readonly ConditionalWeakTable<PlayerHealth, HealthRegenState> States = new();
+    internal static InfiniLog Log { get; private set; } = null!;
+
+    private static readonly ConditionalWeakTable<PlayerHealth, RegenState> States = new();
+
     private static ConfigEntry<bool>? _enabled;
     private static ConfigEntry<float>? _healPerSecond;
-    private static ConfigEntry<float>? _delayAfterDamageSeconds;
-    private Harmony? _harmony;
-    private static bool _loggedApplied;
+    private static ConfigEntry<float>? _delayAfterDamage;
+
+    private static readonly AccessTools.FieldRef<PlayerHealth, int>? HealthRef =
+        SafeAccessTools.SafeFieldRef<PlayerHealth, int>("health");
+
+    private static readonly AccessTools.FieldRef<PlayerHealth, int>? MaxHealthRef =
+        SafeAccessTools.SafeFieldRef<PlayerHealth, int>("maxHealth");
+
+    private static readonly AccessTools.FieldRef<PlayerHealth, PlayerAvatar>? AvatarRef =
+        SafeAccessTools.SafeFieldRef<PlayerHealth, PlayerAvatar>("playerAvatar");
+
+    private static readonly AccessTools.FieldRef<PlayerAvatar, bool>? IsLocalRef =
+        SafeAccessTools.SafeFieldRef<PlayerAvatar, bool>("isLocal");
 
     private void Awake()
     {
-        _enabled = Config.Bind("InfiniHealthRegen", "Enabled", true, "Enable passive health regeneration.");
-        _healPerSecond = Config.Bind("InfiniHealthRegen", "HealPerSecond", 5f, new ConfigDescription("Health restored per second.", new AcceptableValueRange<float>(0f, 100f)));
-        _delayAfterDamageSeconds = Config.Bind("InfiniHealthRegen", "DelayAfterDamageSeconds", 5f, new ConfigDescription("Seconds after taking damage before regeneration resumes.", new AcceptableValueRange<float>(0f, 60f)));
+        Log = InfiniCorePlugin.CreateLog(PluginName);
 
-        _harmony = new Harmony(PluginGuid);
-        _harmony.PatchAll(typeof(InfiniHealthRegenPlugin).Assembly);
-        InfiniCorePlugin.SharedLogger.Info(PluginName, $"{PluginName} loaded.");
-    }
+        _enabled = Config.Bind("HealthRegen", "Enabled", true, "Enable passive health regeneration.");
+        _healPerSecond = Config.Bind("HealthRegen", "HealPerSecond", 1f,
+            new ConfigDescription("Health restored per second.", new AcceptableValueRange<float>(0f, 100f)));
+        _delayAfterDamage = Config.Bind("HealthRegen", "DelayAfterDamage", 5f,
+            new ConfigDescription("Seconds after damage before regen resumes.", new AcceptableValueRange<float>(0f, 60f)));
 
-    private void OnDestroy()
-    {
-        _harmony?.UnpatchSelf();
-    }
+        Log.Config("Enabled", _enabled.Value);
+        Log.Config("HealPerSecond", _healPerSecond.Value);
+        Log.Config("DelayAfterDamage", _delayAfterDamage.Value);
 
-    internal static void Tick(PlayerHealth playerHealth, float deltaTimeSeconds)
-    {
-        if (playerHealth is null || _enabled is null || _healPerSecond is null || _delayAfterDamageSeconds is null)
+        if (HealthRef == null || MaxHealthRef == null || AvatarRef == null || IsLocalRef == null)
         {
+            Log.Error("One or more field references failed to resolve — mod will not function");
             return;
         }
 
+        new Harmony(PluginGuid).PatchAll(typeof(InfiniHealthRegenPlugin).Assembly);
+        Log.Lifecycle($"v{PluginVersion} loaded");
+    }
+
+    internal static void Tick(PlayerHealth playerHealth, float dt)
+    {
+        if (playerHealth == null) return;
+        if (_enabled?.Value != true)
+        {
+            Log.DebugOnce("tick_disabled", "Tick skipped — mod disabled");
+            return;
+        }
+        if (HealthRef == null || MaxHealthRef == null || AvatarRef == null || IsLocalRef == null) return;
+
+        var avatar = AvatarRef(playerHealth);
+        if (avatar == null) return;
+        if (PhotonNetwork.InRoom && !IsLocalRef(avatar)) return;
+
         var state = States.GetOrCreateValue(playerHealth);
-        var currentHealth = HealthRef(playerHealth);
+        var health = HealthRef(playerHealth);
         var maxHealth = MaxHealthRef(playerHealth);
 
-        if (currentHealth < state.LastObservedHealth)
+        var clampedDt = Math.Min(dt, 0.25f);
+
+        if (health < state.LastHealth)
         {
-            state.SecondsSinceDamage = 0;
-            state.StoredFractionalHeal = 0;
+            state.TimeSinceDamage = 0f;
+            state.FractionalHeal = 0f;
+            Log.Debug($"Damage detected: health {state.LastHealth} -> {health}");
         }
         else
         {
-            state.SecondsSinceDamage += Mathf.Max(0, deltaTimeSeconds);
+            state.TimeSinceDamage += clampedDt;
         }
 
-        var policy = new HealthRegenPolicy(
-            _enabled.Value,
-            _healPerSecond.Value,
-            _delayAfterDamageSeconds.Value,
-            state.StoredFractionalHeal);
-        var result = policy.Tick(currentHealth, maxHealth, Mathf.Max(0, deltaTimeSeconds), state.SecondsSinceDamage);
+        state.LastHealth = health;
 
-        state.StoredFractionalHeal = result.StoredFractionalHeal;
-        if (result.HealAmount > 0)
-        {
-            playerHealth.Heal(result.HealAmount, effect: true);
+        if (health <= 0 || health >= maxHealth) return;
+        if (state.TimeSinceDamage < _delayAfterDamage!.Value) return;
 
-            if (!_loggedApplied)
-            {
-                InfiniCorePlugin.SharedLogger.Info(PluginName, "Applied healing successfully.");
-                _loggedApplied = true;
-            }
-        }
+        state.FractionalHeal += _healPerSecond!.Value * clampedDt;
+        var wholeHeal = (int)state.FractionalHeal;
+        if (wholeHeal <= 0) return;
 
-        state.LastObservedHealth = HealthRef(playerHealth);
+        var capped = Math.Min(wholeHeal, maxHealth - health);
+        state.FractionalHeal -= wholeHeal;
+        HealthRef!(playerHealth) = health + capped;
+        state.LastHealth = health + capped;
     }
 
-    private static readonly AccessTools.FieldRef<PlayerHealth, int> HealthRef =
-        AccessTools.FieldRefAccess<PlayerHealth, int>("health");
-
-    private static readonly AccessTools.FieldRef<PlayerHealth, int> MaxHealthRef =
-        AccessTools.FieldRefAccess<PlayerHealth, int>("maxHealth");
-
-    private sealed class HealthRegenState
+    private sealed class RegenState
     {
-        public int LastObservedHealth { get; set; } = int.MaxValue;
-
-        public float SecondsSinceDamage { get; set; }
-
-        public float StoredFractionalHeal { get; set; }
+        public int LastHealth = int.MaxValue;
+        public float TimeSinceDamage;
+        public float FractionalHeal;
     }
 }

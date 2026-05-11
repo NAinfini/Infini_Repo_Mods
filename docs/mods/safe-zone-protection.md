@@ -1,36 +1,18 @@
 # Safe Zone Protection
 
-## Goal
+Prevents damage in truck and extraction safe zones.
 
-Prevent unwanted damage in truck, shop, or extraction safe zones when configured.
+## Configuration
 
-## Features
+| Key | Description |
+|-----|-------------|
+| `Enabled` | Toggle the mod on/off |
+| `ProtectTruck` | Block player damage while in the truck |
+| `ProtectExtraction` | Block player damage while in the extraction zone |
+| `ProtectValuables` | Protect valuables from impact damage in safe zones |
 
-- Prevent player damage in safe zones
-- Prevent valuable damage in safe zones
-- Optional physics protection
-- Configurable zones and toggles
-- Clear rule that protection only applies inside a valid safe zone
+## Behavior
 
-## Core Dependencies
-
-- Player registry
-- Valuable tracker
-- Zone detection helpers
-- Host config sync
-- Suite logger
-
-## Design Rules
-
-- Protection must be zone-scoped.
-- Normal damage behavior returns outside safe zones.
-- Do not suppress damage silently; log protected events in debug mode.
-- Keep physics protection separate from health/value protection.
-
-## Implemented Slice
-
-- `Enabled`: toggles player damage protection.
-- `ProtectTruck`: blocks `PlayerHealth.Hurt` and `PlayerHealth.HurtOther` while the player is in the truck.
-- `ProtectExtraction`: blocks `PlayerHealth.Hurt` and `PlayerHealth.HurtOther` while the player is in the extraction zone.
-
-Current hook targets: `PlayerHealth.Hurt()` and `PlayerHealth.HurtOther()` in R.E.P.O. 0.4.
+- Patches `PlayerHealth.Hurt` to cancel damage when the player is in the truck or extraction point.
+- Optionally protects valuables from impact damage in safe zones.
+- Protection only applies inside valid safe zones; normal damage resumes outside.

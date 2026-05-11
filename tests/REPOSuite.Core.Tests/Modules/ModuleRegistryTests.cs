@@ -32,13 +32,13 @@ public sealed class ModuleRegistryTests
             SuiteModuleId.ShrinkCart,
             "Shrink Cart",
             "Shrinks valuables in carts.");
-        var deathChat = ModuleDescriptor.Create(
-            SuiteModuleId.DeathChat,
-            "Death Chat",
-            "Allows dead-player communication.");
+        var lateJoin = ModuleDescriptor.Create(
+            SuiteModuleId.LateJoin,
+            "Late Join",
+            "Handles late-join diagnostics.");
 
         registry.Register(SuiteModuleRegistration.Enabled(shrinkCart));
-        registry.Register(SuiteModuleRegistration.Disabled(deathChat, "Disabled by config."));
+        registry.Register(SuiteModuleRegistration.Disabled(lateJoin, "Disabled by config."));
 
         var enabled = registry.GetEnabledModules().ToArray();
 
@@ -51,9 +51,9 @@ public sealed class ModuleRegistryTests
     {
         var registry = new SuiteModuleRegistry();
         var descriptor = ModuleDescriptor.Create(
-            SuiteModuleId.DeathChat,
-            "Death Chat",
-            "Allows dead-player communication.");
+            SuiteModuleId.LateJoin,
+            "Late Join",
+            "Handles late-join diagnostics.");
 
         registry.Register(SuiteModuleRegistration.Disabled(descriptor, "Disabled by config."));
 

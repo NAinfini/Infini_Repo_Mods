@@ -34,4 +34,34 @@ public sealed class SharedHealthPackPolicyTests
 
         Assert.Equal(10, heal);
     }
+
+    [Fact]
+    public void CalculateHealCanFullyHealTeammates()
+    {
+        var policy = new SharedHealthPackPolicy(isEnabled: true, healAmount: 25, mode: SharedHealthPackMode.Full);
+
+        var heal = policy.CalculateHeal(currentHealth: 40, maxHealth: 100, isOriginalUser: false, eligibleTeammates: 3);
+
+        Assert.Equal(60, heal);
+    }
+
+    [Fact]
+    public void CalculateHealCanSplitPackAmountAcrossEligibleTeammates()
+    {
+        var policy = new SharedHealthPackPolicy(isEnabled: true, healAmount: 25, mode: SharedHealthPackMode.Split);
+
+        var heal = policy.CalculateHeal(currentHealth: 40, maxHealth: 100, isOriginalUser: false, eligibleTeammates: 3);
+
+        Assert.Equal(9, heal);
+    }
+
+    [Fact]
+    public void CalculateHealSplitModeUsesAtLeastOneRecipient()
+    {
+        var policy = new SharedHealthPackPolicy(isEnabled: true, healAmount: 25, mode: SharedHealthPackMode.Split);
+
+        var heal = policy.CalculateHeal(currentHealth: 40, maxHealth: 100, isOriginalUser: false, eligibleTeammates: 0);
+
+        Assert.Equal(25, heal);
+    }
 }

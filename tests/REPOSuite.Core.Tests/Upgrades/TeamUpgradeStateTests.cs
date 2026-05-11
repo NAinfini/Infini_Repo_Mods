@@ -16,6 +16,31 @@ public sealed class TeamUpgradeStateTests
         Assert.Equal(1, state.GetLevel("health"));
     }
 
+    [Theory]
+    [InlineData("player-health", "playerUpgradeHealth")]
+    [InlineData("player-energy", "playerUpgradeStamina")]
+    [InlineData("player-sprint-speed", "playerUpgradeSpeed")]
+    [InlineData("player-grab-strength", "playerUpgradeStrength")]
+    [InlineData("player-grab-range", "playerUpgradeRange")]
+    [InlineData("player-extra-jump", "playerUpgradeExtraJump")]
+    public void NormalizeUpgradeKeyMapsKnownPatchAliasesToStatsKeys(string alias, string expected)
+    {
+        Assert.Equal(expected, TeamUpgradeState.NormalizeUpgradeKey(alias));
+    }
+
+    [Fact]
+    public void ApplyUpgradeCombinesAliasAndStatsKeyLevels()
+    {
+        var state = new TeamUpgradeState();
+
+        state.ApplyUpgrade("player-health", "purchase-1", levels: 1);
+        state.ApplyUpgrade("playerUpgradeHealth", "purchase-2", levels: 1);
+
+        Assert.Equal(2, state.GetLevel("playerUpgradeHealth"));
+        Assert.Equal(2, state.GetLevel("player-health"));
+        Assert.Equal("playerUpgradeHealth:2", state.CreateSummary());
+    }
+
     [Fact]
     public void ApplyUpgradeClampsNegativeLevelsToZero()
     {

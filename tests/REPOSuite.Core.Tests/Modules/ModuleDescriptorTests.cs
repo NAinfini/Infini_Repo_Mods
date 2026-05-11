@@ -53,10 +53,8 @@ public sealed class ModuleDescriptorTests
         Assert.Equal(11, (int)SuiteModuleId.SafeZoneProtection);
         Assert.Equal(12, (int)SuiteModuleId.TeamStatusHud);
         Assert.Equal(13, (int)SuiteModuleId.SpectatorTools);
-        Assert.Equal(14, (int)SuiteModuleId.PerformanceGuard);
         Assert.Equal(15, (int)SuiteModuleId.ExtractionControl);
         Assert.Equal(16, (int)SuiteModuleId.ShopImprovements);
         Assert.Equal(18, (int)SuiteModuleId.FlashlightQol);
-        Assert.Equal(19, (int)SuiteModuleId.DeathChat);
     }
 }

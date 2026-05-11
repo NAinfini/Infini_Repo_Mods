@@ -1,4 +1,6 @@
+using System;
 using HarmonyLib;
+using InfiniCore;
 
 namespace InfiniEndScreenSummary;
 
@@ -7,6 +9,13 @@ internal static class EnemyHealthDeathPatch
 {
     private static void Prefix(EnemyHealth __instance)
     {
-        InfiniEndScreenSummaryPlugin.RecordEnemyDeath(__instance);
+        try
+        {
+            InfiniEndScreenSummaryPlugin.RecordEnemyDeath(__instance);
+        }
+        catch (Exception ex)
+        {
+            InfiniEndScreenSummaryPlugin.Log.Error("EnemyHealthDeathPatch patch failed", ex);
+        }
     }
 }

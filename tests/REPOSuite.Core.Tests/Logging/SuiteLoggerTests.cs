@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using REPOSuite.Core.Diagnostics;
 using REPOSuite.Core.Logging;
+using REPOSuite.Core.Runtime;
 using Xunit;
 
 namespace REPOSuite.Core.Tests.Logging;
@@ -78,7 +79,7 @@ public sealed class SuiteLoggerTests
     {
         var logger = new SuiteLogger(SuiteLogLevel.Trace, capacity: 10);
         logger.Info("Core", "started");
-        logger.Warning("PerformanceGuard", "Duplicate module descriptor detected.");
+        logger.Warning("Hooks", "Duplicate module descriptor detected.");
         logger.Error("Hooks", "Extraction hook failed.");
 
         var report = new DebugReportBuilder()
@@ -112,5 +113,19 @@ public sealed class SuiteLoggerTests
 
         Assert.Contains("Installed Plugins:", report, StringComparison.Ordinal);
         Assert.Contains("- REPO Suite (nainf.repo.suite) 0.1.0", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DebugReportIncludesRuntimeCallbackFailures()
+    {
+        var tracker = new RuntimeCallbackFailureTracker(capacity: 4);
+        tracker.RecordFailure("OnGUI", "InfiniConfig.Draw", "InvalidOperationException", "boom");
+
+        var report = new DebugReportBuilder()
+            .WithRuntimeCallbackFailures(tracker)
+            .Build();
+
+        Assert.Contains("Runtime Callback Failures:", report, StringComparison.Ordinal);
+        Assert.Contains("- OnGUI InfiniConfig.Draw InvalidOperationException x1: boom", report, StringComparison.Ordinal);
     }
 }

@@ -36,4 +36,12 @@ public sealed class ReviveHeadPolicyTests
 
         Assert.False(policy.ShouldRevive(isInTruck: true, isInExtraction: true, hasRevived: true));
     }
+
+    [Fact]
+    public void ShouldReviveReturnsFalseWhenHeadIsInCart()
+    {
+        var policy = new ReviveHeadPolicy(isEnabled: true, reviveInTruck: true, reviveInExtraction: true);
+
+        Assert.False(policy.ShouldRevive(isInTruck: true, isInExtraction: false, hasRevived: false, isInCart: true));
+    }
 }

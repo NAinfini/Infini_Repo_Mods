@@ -75,6 +75,34 @@ public sealed class ShrinkCartPolicyTests
         Assert.False(result.ShouldAdjustMass);
     }
 
+    [Theory]
+    [InlineData(true, "enemy rig")]
+    [InlineData(false, "C.A.R.T. Cannon")]
+    [InlineData(false, "C.A.R.T. Laser")]
+    public void EvaluateDoesNotShrinkUnsafeCartObjects(bool isEnemy, string itemName)
+    {
+        var policy = new ShrinkCartPolicy(
+            isEnabled: true,
+            onlyValuables: false,
+            targetScaleMultiplier: 0.5f,
+            minimumScaleMultiplier: 0.25f,
+            scaleSpeedPerSecond: 1f,
+            adjustMass: true,
+            massMultiplier: 0.5f,
+            cartGuardEnabled: true);
+
+        var result = policy.Evaluate(
+            isInCart: true,
+            isValuable: false,
+            isEnemy: isEnemy,
+            itemName: itemName,
+            currentScaleMultiplier: 0.5f,
+            deltaTimeSeconds: 1f);
+
+        Assert.Equal(1f, result.ScaleMultiplier);
+        Assert.False(result.ShouldAdjustMass);
+    }
+
     [Fact]
     public void ShouldBlockValueLossOnlyBlocksValuablesInCartWhenGuardEnabled()
     {

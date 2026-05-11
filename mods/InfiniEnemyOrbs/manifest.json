@@ -1,0 +1,10 @@
+{
+  "name": "InfiniEnemyOrbs",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/NAinfini/Infini_Repo_Mods",
+  "description": "Increases enemy orb drops so more players can share the loot. Scales with player count.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305",
+    "NAinfini-InfiniCore-0.1.0"
+  ]
+}

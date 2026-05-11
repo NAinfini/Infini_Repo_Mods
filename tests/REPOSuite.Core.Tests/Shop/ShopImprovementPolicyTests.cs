@@ -84,6 +84,21 @@ public sealed class ShopImprovementPolicyTests
     }
 
     [Fact]
+    public void PurchaseHistoryCanRoundTripSerializedSnapshotsWithDelimitersInItemNames()
+    {
+        var history = new ShopPurchaseHistory();
+        history.RecordAdded("Upgrade: A|B");
+        history.RecordAdded("Upgrade: A|B");
+
+        var serialized = history.SerializeSnapshot();
+
+        var restored = new ShopPurchaseHistory();
+        restored.MergeSerializedSnapshot(serialized);
+
+        Assert.Equal(2, restored.GetCount("Upgrade: A|B"));
+    }
+
+    [Fact]
     public void PurchaseHistoryMergeUsesHighestKnownCount()
     {
         var history = new ShopPurchaseHistory();
@@ -92,5 +107,20 @@ public sealed class ShopImprovementPolicyTests
         history.MergeSerializedSnapshot("Health Pack:3|Upgrade B:1");
 
         Assert.Equal("Health Pack:3, Upgrade B:1", history.CreateSummary());
+    }
+
+    [Fact]
+    public void PurchaseHistoryCreatesPremiumSummary()
+    {
+        var history = new ShopPurchaseHistory();
+        history.RecordAdded("Health Pack");
+        history.RecordAdded("Upgrade B");
+        history.RecordAdded("Health Pack");
+
+        var summary = history.CreatePremiumSummary(maxItems: 2);
+
+        Assert.Equal(3, summary.TotalPurchases);
+        Assert.Equal("3 team picks", summary.TotalPurchasesText);
+        Assert.Equal("Health Pack x2, Upgrade B x1", summary.CompactText);
     }
 }

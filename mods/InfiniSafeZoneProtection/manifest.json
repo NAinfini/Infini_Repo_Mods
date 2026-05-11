@@ -2,9 +2,9 @@
   "name": "InfiniSafeZoneProtection",
   "version_number": "0.1.0",
   "website_url": "https://github.com/NAinfini/Infini_Repo_Mods",
-  "description": "Protects players in configured safe zones.",
+  "description": "Prevent player damage and valuable loss inside the truck and extraction zones.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "nainf-InfiniCore-0.1.0"
+    "NAinfini-InfiniCore-0.1.0"
   ]
 }

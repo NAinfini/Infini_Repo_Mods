@@ -1,4 +1,6 @@
+using System;
 using HarmonyLib;
+using InfiniCore;
 
 namespace InfiniEndScreenSummary;
 
@@ -7,14 +9,26 @@ internal static class RunManagerChangeLevelPatch
 {
     private static void Prefix(bool _completedLevel, bool _levelFailed)
     {
-        if (_completedLevel || _levelFailed)
+        try
         {
-            InfiniEndScreenSummaryPlugin.LogSummary();
+            if (InfiniEndScreenSummaryPlugin.ShouldLogSummary(_completedLevel, _levelFailed))
+                InfiniEndScreenSummaryPlugin.LogSummary();
+        }
+        catch (Exception ex)
+        {
+            InfiniEndScreenSummaryPlugin.Log.Error("RunManagerChangeLevelPatch Prefix patch failed", ex);
         }
     }
 
     private static void Postfix()
     {
-        InfiniEndScreenSummaryPlugin.ResetLevel();
+        try
+        {
+            InfiniEndScreenSummaryPlugin.ResetLevel();
+        }
+        catch (Exception ex)
+        {
+            InfiniEndScreenSummaryPlugin.Log.Error("RunManagerChangeLevelPatch Postfix patch failed", ex);
+        }
     }
 }

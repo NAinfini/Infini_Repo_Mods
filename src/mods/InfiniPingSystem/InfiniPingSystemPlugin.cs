@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
 using BepInEx;
 using BepInEx.Configuration;
 using ExitGames.Client.Photon;
@@ -5,20 +8,22 @@ using HarmonyLib;
 using InfiniCore;
 using Photon.Pun;
 using Photon.Realtime;
-using System.Collections.Generic;
-using REPOSuite.Core.Ping;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace InfiniPingSystem;
 
 [BepInDependency(InfiniCorePlugin.PluginGuid)]
 [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-public sealed class InfiniPingSystemPlugin : BaseUnityPlugin, IOnEventCallback
+public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
 {
     public const string PluginGuid = "nainf.infini.pingsystem";
     public const string PluginName = "InfiniPingSystem";
     public const string PluginVersion = "0.1.0";
     private const byte WorldPingEventCode = 72;
+
+    internal static InfiniLog Log { get; private set; } = null!;
 
     private static ConfigEntry<bool>? _enabled;
     private static ConfigEntry<bool>? _worldPingEnabled;
@@ -37,80 +42,202 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin, IOnEventCallback
     private static ConfigEntry<float>? _maxPingAmount;
     private static ConfigEntry<float>? _maxPingFrequency;
     private static ConfigEntry<float>? _maxPingDuration;
+    private static ConfigEntry<bool>? _pingAudioEnabled;
+    private static ConfigEntry<float>? _pingAudioVolume;
+
     private static readonly List<WorldPingMarker> WorldPings = new();
+
+    // Cached audio clips per ping type
+    private static readonly Dictionary<string, AudioClip> PingAudioClips = new(StringComparer.Ordinal);
+    private static AudioSource? _audioSource;
     private static readonly string[] PingTypes = { "GO", "DANGER", "ITEM", "DOOR", "ENEMY", "CART", "EXTRACT" };
     private static bool _loggedOverride;
+    private static bool _callbackRegistered;
     private static float _lastWorldPingTime = -999f;
     private static int _selectedPingTypeIndex;
     private static bool _pingKeyHeld;
     private static bool _wheelVisible;
     private static float _pingKeyDownTime;
     private static Vector2 _wheelCenter;
+    private static int? _hoveredPingTypeIndex;
     private static Vector3 _savedPingPosition;
     private static bool _hasSavedPingPosition;
     private static int _savedFollowViewId;
     private static float _savedFollowOffsetY;
     private static CursorLockMode _savedCursorLockMode;
     private static bool _savedCursorVisible;
-    private static Texture2D? _wheelBackgroundTexture;
-    private static Texture2D? _wheelSectionTexture;
-    private static Texture2D? _wheelSelectedTexture;
-    private static GUIStyle? _wheelLabelStyle;
-    private static GUIStyle? _wheelSelectedLabelStyle;
-    private Harmony? _harmony;
+
+    // Canvas wheel elements
+    private static InfiniHud.HudPanel? _wheelPanel;
+    private static Image? _wheelBgImage;
+    private static Image? _centerDot;
+    private static readonly Image?[] WheelSectionBgs = new Image?[PingTypes.Length];
+    private static readonly TextMeshProUGUI?[] WheelLabels = new TextMeshProUGUI?[PingTypes.Length];
+
+    // Canvas marker elements
+    private static InfiniHud.HudPanel? _markerPanel;
+    private static readonly List<PingMarkerUI> _markerPool = new();
+
+    private sealed class PingMarkerUI
+    {
+        public GameObject Root = null!;
+        public Image BgImage = null!;
+        public Image AccentImage = null!;
+        public TextMeshProUGUI TypeText = null!;
+        public TextMeshProUGUI MetaText = null!;
+        public CanvasGroup Group = null!;
+    }
+
+    private static readonly Color MarkerBgColor = new(0.03f, 0.035f, 0.038f, 0.82f);
+    private static readonly Color MarkerGoColor = new(0.45f, 0.95f, 0.58f, 0.95f);
+    private static readonly Color MarkerDangerColor = new(1f, 0.32f, 0.27f, 0.95f);
+    private static readonly Color MarkerItemColor = new(1f, 0.76f, 0.30f, 0.95f);
+    private static readonly Color MarkerUtilityColor = new(0.36f, 0.78f, 1f, 0.95f);
+
+    private static readonly IOnEventCallback EventCallback = new WorldPingEventCallback();
+
+    private static Camera? _cachedCamera;
+    private static int _cameraFrame = -1;
+
+    private static readonly Color ColorNormal = new(0.65f, 0.7f, 0.72f, 0.95f);
+    private static readonly Color ColorSelected = new(1f, 0.76f, 0.30f, 1f);
+    private static readonly Color SectionNormal = new(0.08f, 0.09f, 0.10f, 0.85f);
+    private static readonly Color SectionSelected = new(0.15f, 0.45f, 0.95f, 0.92f);
 
     private void Awake()
     {
-        _enabled = Config.Bind("InfiniPingSystem", "Enabled", true, "Enable Ping Plus for built-in item pings.");
-        _worldPingEnabled = Config.Bind("InfiniPingSystem", "WorldPingEnabled", true, "Enable networked world pings using a raycast from the local camera.");
-        _worldPingKey = Config.Bind("InfiniPingSystem", "WorldPingKey", new KeyboardShortcut(KeyCode.Mouse2), "Key used for custom world pings.");
-        _radialWheelDelay = Config.Bind("InfiniPingSystem", "RadialWheelDelay", 0.2f, new ConfigDescription("Hold duration before the custom ping radial wheel opens.", new AcceptableValueRange<float>(0f, 2f)));
-        _radialWheelRadius = Config.Bind("InfiniPingSystem", "RadialWheelRadius", 120f, new ConfigDescription("Screen radius for custom ping radial wheel labels.", new AcceptableValueRange<float>(60f, 300f)));
-        _radialWheelDeadZone = Config.Bind("InfiniPingSystem", "RadialWheelDeadZone", 30f, new ConfigDescription("Mouse dead zone around the radial wheel center.", new AcceptableValueRange<float>(0f, 150f)));
-        _worldPingRange = Config.Bind("InfiniPingSystem", "WorldPingRange", 80f, new ConfigDescription("Maximum raycast distance for custom world pings.", new AcceptableValueRange<float>(5f, 500f)));
-        _worldPingCooldown = Config.Bind("InfiniPingSystem", "WorldPingCooldown", 1f, new ConfigDescription("Cooldown between custom world pings.", new AcceptableValueRange<float>(0f, 30f)));
-        _worldPingDuration = Config.Bind("InfiniPingSystem", "WorldPingDuration", 6f, new ConfigDescription("How long custom world pings remain visible.", new AcceptableValueRange<float>(1f, 60f)));
-        _followTargetedObjects = Config.Bind("InfiniPingSystem", "FollowTargetedObjects", true, "Attach custom pings to Photon-backed objects hit by the ping raycast.");
-        _followMarkerOffsetY = Config.Bind("InfiniPingSystem", "FollowMarkerOffsetY", 0.5f, new ConfigDescription("Vertical label offset for object-following pings.", new AcceptableValueRange<float>(0f, 5f)));
-        _pingAmount = Config.Bind("InfiniPingSystem", "ItemPingAmount", 1.35f, new ConfigDescription("Visual amount for built-in item pings.", new AcceptableValueRange<float>(0f, 10f)));
-        _pingFrequency = Config.Bind("InfiniPingSystem", "ItemPingFrequency", 10f, new ConfigDescription("Visual frequency for built-in item pings.", new AcceptableValueRange<float>(0f, 25f)));
-        _pingDuration = Config.Bind("InfiniPingSystem", "ItemPingDuration", 1.5f, new ConfigDescription("Visual duration for built-in item pings.", new AcceptableValueRange<float>(0f, 15f)));
-        _maxPingAmount = Config.Bind("InfiniPingSystem", "MaxItemPingAmount", 10f, new ConfigDescription("Safety cap for item ping visual amount.", new AcceptableValueRange<float>(0f, 25f)));
-        _maxPingFrequency = Config.Bind("InfiniPingSystem", "MaxItemPingFrequency", 25f, new ConfigDescription("Safety cap for item ping visual frequency.", new AcceptableValueRange<float>(0f, 50f)));
-        _maxPingDuration = Config.Bind("InfiniPingSystem", "MaxItemPingDuration", 15f, new ConfigDescription("Safety cap for item ping visual duration.", new AcceptableValueRange<float>(0f, 60f)));
+        Log = InfiniCorePlugin.CreateLog(PluginName);
 
-        _harmony = new Harmony(PluginGuid);
-        _harmony.PatchAll(typeof(InfiniPingSystemPlugin).Assembly);
-        PhotonNetwork.AddCallbackTarget(this);
-        InfiniCorePlugin.SharedLogger.Info(PluginName, $"{PluginName} loaded. Built-in item Ping Plus is active.");
+        try
+        {
+            _enabled = Config.Bind("PingSystem", "Enabled", true, "Enable Ping Plus for built-in item pings.");
+            Log.Config("Enabled", _enabled.Value);
+            _worldPingEnabled = Config.Bind("PingSystem", "WorldPingEnabled", true, "Enable networked world pings via raycast.");
+            Log.Config("WorldPingEnabled", _worldPingEnabled.Value);
+            _worldPingKey = Config.Bind("PingSystem", "WorldPingKey", new KeyboardShortcut(KeyCode.Mouse2), "Key for world pings.");
+            Log.Config("WorldPingKey", _worldPingKey.Value);
+            _radialWheelDelay = Config.Bind("PingSystem", "RadialWheelDelay", 0.2f, new ConfigDescription("Hold duration before radial wheel opens.", new AcceptableValueRange<float>(0f, 2f)));
+            Log.Config("RadialWheelDelay", _radialWheelDelay.Value);
+            _radialWheelRadius = Config.Bind("PingSystem", "RadialWheelRadius", 120f, new ConfigDescription("Screen radius for radial wheel labels.", new AcceptableValueRange<float>(60f, 300f)));
+            Log.Config("RadialWheelRadius", _radialWheelRadius.Value);
+            _radialWheelDeadZone = Config.Bind("PingSystem", "RadialWheelDeadZone", 30f, new ConfigDescription("Mouse dead zone around radial wheel center.", new AcceptableValueRange<float>(0f, 150f)));
+            Log.Config("RadialWheelDeadZone", _radialWheelDeadZone.Value);
+            _worldPingRange = Config.Bind("PingSystem", "WorldPingRange", 80f, new ConfigDescription("Max raycast distance for world pings.", new AcceptableValueRange<float>(5f, 500f)));
+            Log.Config("WorldPingRange", _worldPingRange.Value);
+            _worldPingCooldown = Config.Bind("PingSystem", "WorldPingCooldown", 1f, new ConfigDescription("Cooldown between world pings.", new AcceptableValueRange<float>(0f, 30f)));
+            Log.Config("WorldPingCooldown", _worldPingCooldown.Value);
+            _worldPingDuration = Config.Bind("PingSystem", "WorldPingDuration", 6f, new ConfigDescription("How long world pings remain visible.", new AcceptableValueRange<float>(1f, 60f)));
+            Log.Config("WorldPingDuration", _worldPingDuration.Value);
+            _followTargetedObjects = Config.Bind("PingSystem", "FollowTargetedObjects", true, "Attach pings to Photon-backed objects.");
+            Log.Config("FollowTargetedObjects", _followTargetedObjects.Value);
+            _followMarkerOffsetY = Config.Bind("PingSystem", "FollowMarkerOffsetY", 0.5f, new ConfigDescription("Vertical offset for object-following pings.", new AcceptableValueRange<float>(0f, 5f)));
+            Log.Config("FollowMarkerOffsetY", _followMarkerOffsetY.Value);
+            _pingAmount = Config.Bind("PingSystem", "ItemPingAmount", 1.35f, new ConfigDescription("Visual amount for item pings.", new AcceptableValueRange<float>(0f, 10f)));
+            Log.Config("ItemPingAmount", _pingAmount.Value);
+            _pingFrequency = Config.Bind("PingSystem", "ItemPingFrequency", 10f, new ConfigDescription("Visual frequency for item pings.", new AcceptableValueRange<float>(0f, 25f)));
+            Log.Config("ItemPingFrequency", _pingFrequency.Value);
+            _pingDuration = Config.Bind("PingSystem", "ItemPingDuration", 1.5f, new ConfigDescription("Visual duration for item pings.", new AcceptableValueRange<float>(0f, 15f)));
+            Log.Config("ItemPingDuration", _pingDuration.Value);
+            _maxPingAmount = Config.Bind("PingSystem", "MaxItemPingAmount", 10f, new ConfigDescription("Safety cap for ping amount.", new AcceptableValueRange<float>(0f, 25f)));
+            Log.Config("MaxItemPingAmount", _maxPingAmount.Value);
+            _maxPingFrequency = Config.Bind("PingSystem", "MaxItemPingFrequency", 25f, new ConfigDescription("Safety cap for ping frequency.", new AcceptableValueRange<float>(0f, 50f)));
+            Log.Config("MaxItemPingFrequency", _maxPingFrequency.Value);
+            _maxPingDuration = Config.Bind("PingSystem", "MaxItemPingDuration", 15f, new ConfigDescription("Safety cap for ping duration.", new AcceptableValueRange<float>(0f, 60f)));
+            Log.Config("MaxItemPingDuration", _maxPingDuration.Value);
+            _pingAudioEnabled = Config.Bind("PingSystem", "PingAudioEnabled", true, "Play a short tone when a world ping is created or received.");
+            Log.Config("PingAudioEnabled", _pingAudioEnabled.Value);
+            _pingAudioVolume = Config.Bind("PingSystem", "PingAudioVolume", 0.35f, new ConfigDescription("Volume of the ping audio tone.", new AcceptableValueRange<float>(0f, 1f)));
+            Log.Config("PingAudioVolume", _pingAudioVolume.Value);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to bind config entries", ex);
+            return;
+        }
+
+        try
+        {
+            new Harmony(PluginGuid).PatchAll(typeof(InfiniPingSystemPlugin).Assembly);
+            Log.Debug("Harmony patches applied");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Harmony PatchAll failed", ex);
+        }
+
+        InfiniRuntimeHost.RegisterUpdate(UpdateRuntime);
+        Log.Lifecycle($"v{PluginVersion} loaded");
     }
 
-    private void OnDestroy()
+    private static void UpdateRuntime()
     {
-        PhotonNetwork.RemoveCallbackTarget(this);
-        _harmony?.UnpatchSelf();
-    }
+        if (_enabled?.Value != true) return;
 
-    private void Update()
-    {
+        if (!_callbackRegistered)
+        {
+            try
+            {
+                if (PhotonNetwork.NetworkingClient != null)
+                {
+                    PhotonNetwork.AddCallbackTarget(EventCallback);
+                    _callbackRegistered = true;
+                    Log.Debug("Photon event callback registered");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Failed to register Photon callback", ex);
+                _callbackRegistered = true;
+            }
+        }
+
         TickWorldPings();
 
-        if (_enabled?.Value != true || _worldPingEnabled?.Value != true)
+        if (GetCamera() == null) return;
+
+        try { UpdateMarkers(); }
+        catch (Exception ex) { Log.Error("UpdateMarkers failed", ex); }
+
+        if (_worldPingEnabled?.Value != true)
         {
             HideWheel();
             return;
         }
 
-        HandleWorldPingInput();
+        try { HandleWorldPingInput(); }
+        catch (Exception ex)
+        {
+            Log.Error("HandleWorldPingInput failed", ex);
+            HideWheel();
+            _pingKeyHeld = false;
+        }
     }
 
-    private void HandleWorldPingInput()
+    private static Camera? GetCamera()
     {
-        var shortcut = _worldPingKey?.Value;
-        if (shortcut is null)
+        var frame = Time.frameCount;
+        if (frame != _cameraFrame)
         {
+            _cachedCamera = Camera.main;
+            _cameraFrame = frame;
+        }
+        return _cachedCamera;
+    }
+
+    private static void HandleWorldPingInput()
+    {
+        if (!IsInGameplay())
+        {
+            if (_pingKeyHeld)
+            {
+                HideWheel();
+                _pingKeyHeld = false;
+            }
             return;
         }
+
+        var shortcut = _worldPingKey?.Value;
+        if (shortcut is null) return;
 
         if (!_pingKeyHeld && shortcut.Value.IsPressed())
         {
@@ -121,205 +248,98 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin, IOnEventCallback
             _hasSavedPingPosition = TryGetPingTarget(out _savedPingPosition, out _savedFollowViewId, out _savedFollowOffsetY);
         }
 
-        if (!_pingKeyHeld)
-        {
-            return;
-        }
+        if (!_pingKeyHeld) return;
 
         if (!_wheelVisible && Time.time - _pingKeyDownTime >= Mathf.Max(0, _radialWheelDelay?.Value ?? 0.2f))
-        {
             ShowWheel();
-        }
 
         if (_wheelVisible)
-        {
             UpdateWheelSelection();
-        }
 
-        if (!shortcut.Value.IsUp())
-        {
-            return;
-        }
+        var keyUp = shortcut.Value.IsUp() || IsMainKeyReleased(shortcut.Value.MainKey);
+        if (!keyUp) return;
 
-        var pingType = PingTypes[_wheelVisible ? _selectedPingTypeIndex : 0];
+        var selectedIndex = _wheelVisible ? _hoveredPingTypeIndex : 0;
         var hasPosition = _hasSavedPingPosition;
         var position = _savedPingPosition;
         HideWheel();
         _pingKeyHeld = false;
         _hasSavedPingPosition = false;
 
+        if (!selectedIndex.HasValue) return;
         if (hasPosition)
-        {
-            TryCreateWorldPing(position, pingType, _savedFollowViewId, _savedFollowOffsetY);
-        }
+            TryCreateWorldPing(position, PingTypes[Mathf.Clamp(selectedIndex.Value, 0, PingTypes.Length - 1)], _savedFollowViewId, _savedFollowOffsetY);
     }
 
-    private void OnGUI()
+    private static bool IsMainKeyReleased(KeyCode key)
     {
-        DrawWheel();
-
-        if (WorldPings.Count == 0 || Camera.main is null)
+        return key switch
         {
-            return;
-        }
-
-        var camera = Camera.main;
-        var now = Time.time;
-        foreach (var ping in WorldPings)
-        {
-            if (ping.ExpiresAt <= now)
-            {
-                continue;
-            }
-
-            var position = ping.ResolvePosition();
-            var screen = camera.WorldToScreenPoint(position);
-            if (screen.z <= 0)
-            {
-                continue;
-            }
-
-            var label = string.IsNullOrWhiteSpace(ping.OwnerName) ? ping.PingType : $"{ping.PingType} {ping.OwnerName}";
-            var rect = new Rect(screen.x - 60f, Screen.height - screen.y - 12f, 120f, 24f);
-            GUI.Label(rect, label);
-        }
+            KeyCode.Mouse0 => Input.GetMouseButtonUp(0),
+            KeyCode.Mouse1 => Input.GetMouseButtonUp(1),
+            KeyCode.Mouse2 => Input.GetMouseButtonUp(2),
+            _ => Input.GetKeyUp(key)
+        };
     }
 
-    private static void DrawWheel()
+    private static bool IsInGameplay()
     {
-        if (!_wheelVisible)
-        {
-            return;
-        }
-
-        EnsureWheelGui();
-        var radius = Mathf.Max(60f, _radialWheelRadius?.Value ?? 120f);
-        var centerGui = new Vector2(_wheelCenter.x, Screen.height - _wheelCenter.y);
-        GUI.DrawTexture(new Rect(centerGui.x - radius - 45f, centerGui.y - radius - 45f, (radius + 45f) * 2f, (radius + 45f) * 2f), _wheelBackgroundTexture);
-
-        for (var i = 0; i < PingTypes.Length; i++)
-        {
-            var angle = (360f / PingTypes.Length) * i * Mathf.Deg2Rad;
-            var offset = new Vector2(Mathf.Cos(angle), -Mathf.Sin(angle)) * radius;
-            var selected = i == _selectedPingTypeIndex;
-            var size = selected ? 78f : 66f;
-            var rect = new Rect(centerGui.x + offset.x - (size / 2f), centerGui.y + offset.y - (size / 2f), size, size);
-            GUI.DrawTexture(rect, selected ? _wheelSelectedTexture : _wheelSectionTexture);
-            GUI.Label(rect, PingTypes[i], selected ? _wheelSelectedLabelStyle : _wheelLabelStyle);
-        }
-    }
-
-    public void OnEvent(EventData photonEvent)
-    {
-        if (photonEvent.Code != WorldPingEventCode || photonEvent.CustomData is not object[] data || data.Length < 6)
-        {
-            return;
-        }
-
-        var position = new Vector3((float)data[0], (float)data[1], (float)data[2]);
-        var duration = (float)data[3];
-        var owner = data[4] as string ?? string.Empty;
-        var pingType = data[5] as string ?? "PING";
-        var followViewId = data.Length > 6 && data[6] is int viewId ? viewId : 0;
-        var offsetY = data.Length > 7 && data[7] is float y ? y : 0;
-        CreateWorldPing(position, owner, pingType, Time.time, duration, followViewId, offsetY);
+        if (_wheelVisible || _pingKeyHeld) return true;
+        if (Cursor.lockState != CursorLockMode.Locked) return false;
+        return GameState.IsInLevel() || GameState.IsInArena() || GameState.IsInShop();
     }
 
     internal static void ResolveItemPing(ref float amount, ref float frequency, ref float time)
     {
-        var policy = new PingPolicy(
-            _enabled?.Value == true,
-            cooldownSeconds: 0,
-            durationSeconds: _pingDuration?.Value ?? 1.5f,
-            range: 0);
-
-        var visual = policy.ResolveVisual(
-            amount,
-            frequency,
-            time,
-            _pingAmount?.Value ?? amount,
-            _pingFrequency?.Value ?? frequency,
-            _pingDuration?.Value ?? time,
-            _maxPingAmount?.Value ?? 10f,
-            _maxPingFrequency?.Value ?? 25f,
-            _maxPingDuration?.Value ?? 15f);
-
-        amount = visual.Amount;
-        frequency = visual.Frequency;
-        time = visual.Duration;
-
-        if (_enabled?.Value == true && !_loggedOverride)
+        if (_enabled?.Value != true)
         {
-            InfiniCorePlugin.SharedLogger.Info(PluginName, "Applied Ping Plus settings to built-in item pings.");
+            Log.DebugOnce("item-ping-disabled", "Item ping override disabled; skipping");
+            return;
+        }
+        var maxA = _maxPingAmount?.Value ?? 10f;
+        var maxF = _maxPingFrequency?.Value ?? 25f;
+        var maxD = _maxPingDuration?.Value ?? 15f;
+        amount = Mathf.Clamp(_pingAmount?.Value ?? amount, 0, maxA);
+        frequency = Mathf.Clamp(_pingFrequency?.Value ?? frequency, 0, maxF);
+        time = Mathf.Clamp(_pingDuration?.Value ?? time, 0, maxD);
+        if (!_loggedOverride)
+        {
+            Log.Info("Applied Ping Plus settings to built-in item pings.");
             _loggedOverride = true;
         }
     }
 
-    private static void RaiseWorldPing(Vector3 position, string pingType, float duration)
-    {
-        RaiseWorldPing(position, pingType, duration, followViewId: 0, offsetY: 0);
-    }
-
-    private static void RaiseWorldPing(Vector3 position, string pingType, float duration, int followViewId, float offsetY)
-    {
-        if (!PhotonNetwork.InRoom)
-        {
-            return;
-        }
-
-        var data = new object[] { position.x, position.y, position.z, duration, GetLocalPlayerName(), pingType, followViewId, offsetY };
-        PhotonNetwork.RaiseEvent(
-            WorldPingEventCode,
-            data,
-            new RaiseEventOptions { Receivers = ReceiverGroup.Others },
-            SendOptions.SendReliable);
-    }
-
-    private static void CreateWorldPing(Vector3 position, string ownerName, string pingType, float now, float duration)
-    {
-        CreateWorldPing(position, ownerName, pingType, now, duration, followViewId: 0, offsetY: 0);
-    }
-
-    private static void CreateWorldPing(Vector3 position, string ownerName, string pingType, float now, float duration, int followViewId, float offsetY)
-    {
-        WorldPings.Add(new WorldPingMarker(position, ownerName, pingType, now + Mathf.Max(0.1f, duration), followViewId, offsetY));
-        InfiniCorePlugin.SharedLogger.Info(PluginName, $"World ping {pingType}: {ownerName} at {position}.");
-    }
-
-    private static void TickWorldPings()
-    {
-        var now = Time.time;
-        for (var i = WorldPings.Count - 1; i >= 0; i--)
-        {
-            if (WorldPings[i].ExpiresAt <= now)
-            {
-                WorldPings.RemoveAt(i);
-            }
-        }
-    }
-
-    private static string GetLocalPlayerName()
-    {
-        var player = PhotonNetwork.LocalPlayer;
-        return player?.NickName ?? "local";
-    }
-
-    private static bool TryCreateWorldPing(Vector3 position, string pingType)
-    {
-        return TryCreateWorldPing(position, pingType, followViewId: 0, offsetY: 0);
-    }
-
     private static bool TryCreateWorldPing(Vector3 position, string pingType, int followViewId, float offsetY)
     {
-        var policy = new PingPolicy(true, _worldPingCooldown?.Value ?? 1f, _worldPingDuration?.Value ?? 6f, _worldPingRange?.Value ?? 80f);
-        if (!policy.CanCreatePing(Time.time, _lastWorldPingTime))
+        var cooldown = _worldPingCooldown?.Value ?? 1f;
+        var duration = _worldPingDuration?.Value ?? 6f;
+        if (Time.time - _lastWorldPingTime < cooldown)
         {
+            Log.Debug($"World ping on cooldown ({cooldown - (Time.time - _lastWorldPingTime):F2}s remaining)");
             return false;
         }
 
         _lastWorldPingTime = Time.time;
-        CreateWorldPing(position, GetLocalPlayerName(), pingType, Time.time, policy.DurationSeconds, followViewId, offsetY);
-        RaiseWorldPing(position, pingType, policy.DurationSeconds, followViewId, offsetY);
+        var ownerName = GetLocalPlayerName();
+        WorldPings.Add(new WorldPingMarker(position, ownerName, pingType, Time.time + duration, followViewId, offsetY));
+        PlayPingAudio(pingType, isLocal: true);
+        Log.Info($"World ping created: type={pingType} owner={ownerName} followViewId={followViewId} pos={position}");
+
+        try
+        {
+            if (PhotonNetwork.InRoom)
+            {
+                var data = new object[] { position.x, position.y, position.z, duration, ownerName, pingType, followViewId, offsetY };
+                PhotonNetwork.RaiseEvent(WorldPingEventCode, data,
+                    new RaiseEventOptions { Receivers = ReceiverGroup.Others }, SendOptions.SendReliable);
+                Log.Debug($"World ping broadcast to room: type={pingType}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to broadcast world ping via Photon", ex);
+        }
+
         return true;
     }
 
@@ -328,133 +348,500 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin, IOnEventCallback
         position = default;
         followViewId = 0;
         offsetY = 0;
-        var camera = Camera.main;
-        if (camera is null)
-        {
-            return false;
-        }
 
-        var range = Mathf.Max(0, _worldPingRange?.Value ?? 80f);
-        var ray = new Ray(camera.transform.position, camera.transform.forward);
-        if (Physics.Raycast(ray, out var hit, range, ~0, QueryTriggerInteraction.Ignore))
+        try
         {
-            position = hit.point;
-            if (_followTargetedObjects?.Value == true)
+            var camera = GetCamera();
+            if (camera == null) return false;
+
+            var range = Mathf.Max(0, _worldPingRange?.Value ?? 80f);
+            var ray = new Ray(camera.transform.position, camera.transform.forward);
+            if (Physics.Raycast(ray, out var hit, range, ~0, QueryTriggerInteraction.Ignore))
             {
-                var photonView = hit.collider.GetComponentInParent<PhotonView>();
-                if (photonView is not null)
+                position = hit.point;
+                if (_followTargetedObjects?.Value == true)
                 {
-                    followViewId = photonView.ViewID;
-                    offsetY = Mathf.Max(0, _followMarkerOffsetY?.Value ?? 0.5f);
+                    var pv = hit.collider.GetComponentInParent<PhotonView>();
+                    if (pv != null)
+                    {
+                        followViewId = pv.ViewID;
+                        offsetY = Mathf.Max(0, _followMarkerOffsetY?.Value ?? 0.5f);
+                    }
                 }
+                return true;
             }
-
+            position = ray.GetPoint(range);
             return true;
         }
+        catch (Exception ex)
+        {
+            Log.Error("TryGetPingTarget failed", ex);
+            return false;
+        }
+    }
 
-        position = ray.GetPoint(range);
+    private static void HandleWorldPingEvent(EventData photonEvent)
+    {
+        try
+        {
+            if (photonEvent.Code != WorldPingEventCode || photonEvent.CustomData is not object[] data) return;
+            if (data.Length < 6) return;
+            if (data[0] is not float x || data[1] is not float y || data[2] is not float z || data[3] is not float dur) return;
+            if (float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z) || float.IsNaN(dur)) return;
+
+            var maxCoord = Mathf.Max(100f, _worldPingRange?.Value ?? 80f) * 4f;
+            if (Mathf.Abs(x) > maxCoord || Mathf.Abs(y) > maxCoord || Mathf.Abs(z) > maxCoord) return;
+
+            var ownerName = (data[4] as string)?.Trim() ?? "remote";
+            if (ownerName.Length > 12) ownerName = ownerName.Substring(0, 12);
+            var pingType = ((data[5] as string)?.Trim().ToUpperInvariant()) ?? "PING";
+            if (pingType.Length > 12) pingType = pingType.Substring(0, 12);
+            var followViewId = data.Length > 6 && data[6] is int vid && vid > 0 ? vid : 0;
+            var oY = data.Length > 7 && data[7] is float yOff && !float.IsNaN(yOff) ? Mathf.Max(0, yOff) : 0f;
+            var maxDur = _worldPingDuration?.Value ?? 6f;
+            var clampedDur = Mathf.Clamp(dur, 0.1f, Mathf.Max(0.1f, maxDur));
+
+            WorldPings.Add(new WorldPingMarker(new Vector3(x, y, z), ownerName, pingType, Time.time + clampedDur, followViewId, oY));
+            PlayPingAudio(pingType, isLocal: false);
+            Log.Debug($"Remote world ping received: type={pingType} owner={ownerName} followViewId={followViewId}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("HandleWorldPingEvent failed", ex);
+        }
+    }
+
+    private static void TickWorldPings()
+    {
+        var now = Time.time;
+        for (var i = WorldPings.Count - 1; i >= 0; i--)
+            if (WorldPings[i].ExpiresAt <= now)
+                WorldPings.RemoveAt(i);
+    }
+
+    private static string GetLocalPlayerName() => PhotonNetwork.LocalPlayer?.NickName ?? "local";
+
+    // --- Canvas radial wheel ---
+
+    private static bool EnsureWheelPanel()
+    {
+        if (_wheelPanel != null && _wheelPanel.Root != null) return true;
+
+        _wheelBgImage = null;
+        _centerDot = null;
+        Array.Clear(WheelSectionBgs, 0, WheelSectionBgs.Length);
+        Array.Clear(WheelLabels, 0, WheelLabels.Length);
+
+        _wheelPanel = InfiniHud.CreatePanel("PingWheel", HudAnchor.Center, new Vector2(0, 0));
+        if (_wheelPanel == null) return false;
+
+        var radius = Mathf.Max(60f, _radialWheelRadius?.Value ?? 120f);
+        var bgSize = (radius + 50f) * 2f;
+
+        _wheelBgImage = InfiniHud.CreateImage(_wheelPanel, "BG", new Color(0f, 0f, 0f, 0.6f),
+            size: new Vector2(bgSize, bgSize));
+
+        _centerDot = InfiniHud.CreateImage(_wheelPanel, "Center", new Color(0.5f, 0.5f, 0.5f, 0.4f),
+            size: new Vector2(20f, 20f));
+
+        for (var i = 0; i < PingTypes.Length; i++)
+        {
+            var angle = 360f / PingTypes.Length * i * Mathf.Deg2Rad;
+            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            var sectionSize = new Vector2(72f, 36f);
+
+            WheelSectionBgs[i] = InfiniHud.CreateImage(_wheelPanel, $"Sec{i}", SectionNormal,
+                size: sectionSize, localPosition: offset);
+
+            WheelLabels[i] = InfiniHud.CreateText(_wheelPanel, $"Lbl{i}", PingTypes[i],
+                fontSize: 16, color: ColorNormal, alignment: TextAlignmentOptions.Center,
+                size: sectionSize, localPosition: offset);
+        }
+
+        _wheelPanel.SetVisible(false);
+        Log.Debug("Canvas radial wheel created");
         return true;
     }
 
     private static void ShowWheel()
     {
         _wheelVisible = true;
+        _hoveredPingTypeIndex = null;
         _savedCursorLockMode = Cursor.lockState;
         _savedCursorVisible = Cursor.visible;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+
+        if (EnsureWheelPanel())
+            _wheelPanel!.SetVisible(true);
+
         UpdateWheelSelection();
     }
 
     private static void HideWheel()
     {
-        if (!_wheelVisible)
-        {
-            return;
-        }
-
+        if (!_wheelVisible) return;
         _wheelVisible = false;
+        _hoveredPingTypeIndex = null;
         Cursor.lockState = _savedCursorLockMode;
         Cursor.visible = _savedCursorVisible;
+
+        if (_wheelPanel != null && _wheelPanel.Root != null)
+            _wheelPanel.SetVisible(false);
     }
 
     private static void UpdateWheelSelection()
     {
         var mouse = Input.mousePosition;
-        var selection = PingWheelSelection.GetSelectedIndex(
-            mouse.x - _wheelCenter.x,
-            mouse.y - _wheelCenter.y,
-            _radialWheelDeadZone?.Value ?? 30f,
-            PingTypes.Length);
-
-        if (selection.HasValue)
+        var dx = mouse.x - _wheelCenter.x;
+        var dy = mouse.y - _wheelCenter.y;
+        var deadZone = _radialWheelDeadZone?.Value ?? 30f;
+        var dist = Math.Sqrt(dx * dx + dy * dy);
+        if (dist < Math.Max(0, deadZone))
         {
-            _selectedPingTypeIndex = Mathf.Clamp(selection.Value, 0, PingTypes.Length - 1);
+            _hoveredPingTypeIndex = null;
+            UpdateWheelVisuals(-1);
+            return;
         }
+        var angle = Math.Atan2(dy, dx) * (180d / Math.PI);
+        if (angle < 0) angle += 360d;
+        var sectionSize = 360d / PingTypes.Length;
+        var shifted = (angle + sectionSize / 2d) % 360d;
+        var index = (int)Math.Floor(shifted / sectionSize);
+        _hoveredPingTypeIndex = index;
+        _selectedPingTypeIndex = Mathf.Clamp(index, 0, PingTypes.Length - 1);
+        UpdateWheelVisuals(_selectedPingTypeIndex);
     }
 
-    private static void EnsureWheelGui()
+    private static void UpdateWheelVisuals(int selectedIndex)
     {
-        _wheelBackgroundTexture ??= MakeTexture(new Color(0f, 0f, 0f, 0.58f));
-        _wheelSectionTexture ??= MakeTexture(new Color(0.12f, 0.13f, 0.15f, 0.78f));
-        _wheelSelectedTexture ??= MakeTexture(new Color(0.15f, 0.45f, 0.95f, 0.86f));
-        _wheelLabelStyle ??= new GUIStyle(GUI.skin.label)
+        for (var i = 0; i < PingTypes.Length; i++)
         {
-            fontSize = 13,
-            normal = { textColor = Color.white }
-        };
-        _wheelSelectedLabelStyle ??= new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 15,
-            normal = { textColor = Color.white }
-        };
+            var selected = i == selectedIndex;
+            if (WheelSectionBgs[i] != null)
+                WheelSectionBgs[i]!.color = selected ? SectionSelected : SectionNormal;
+            if (WheelLabels[i] != null)
+            {
+                WheelLabels[i]!.color = selected ? ColorSelected : ColorNormal;
+                WheelLabels[i]!.fontSize = selected ? 20 : 16;
+                WheelLabels[i]!.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+            }
+        }
+
+        if (_centerDot != null)
+            _centerDot.color = selectedIndex < 0
+                ? new Color(1f, 0.76f, 0.30f, 0.6f)
+                : new Color(0.5f, 0.5f, 0.5f, 0.4f);
     }
 
-    private static Texture2D MakeTexture(Color color)
+    // --- Canvas world ping markers ---
+
+    private static void EnsureMarkerPanel()
     {
-        var texture = new Texture2D(1, 1);
-        texture.SetPixel(0, 0, color);
-        texture.Apply();
-        return texture;
+        if (_markerPanel != null && _markerPanel.Root != null) return;
+
+        _markerPool.Clear();
+        _markerPanel = InfiniHud.CreatePanel("PingMarkers", HudAnchor.BottomLeft, Vector2.zero);
+        if (_markerPanel == null) return;
+
+        var rt = _markerPanel.Root.GetComponent<RectTransform>();
+        if (rt != null)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        Log.Debug("Canvas marker panel created");
     }
+
+    private static PingMarkerUI GetOrCreateMarkerUI(int index)
+    {
+        if (index < _markerPool.Count)
+            return _markerPool[index];
+
+        var marker = new PingMarkerUI();
+
+        marker.Root = new GameObject($"PingMarker_{index}");
+        marker.Root.transform.SetParent(_markerPanel!.Root.transform, false);
+        var rootRt = marker.Root.AddComponent<RectTransform>();
+        rootRt.sizeDelta = new Vector2(160f, 38f);
+        rootRt.pivot = new Vector2(0.5f, 0f);
+        rootRt.anchorMin = Vector2.zero;
+        rootRt.anchorMax = Vector2.zero;
+
+        marker.Group = marker.Root.AddComponent<CanvasGroup>();
+
+        var bgObj = new GameObject("BG");
+        bgObj.transform.SetParent(marker.Root.transform, false);
+        var bgRt = bgObj.AddComponent<RectTransform>();
+        bgRt.anchorMin = Vector2.zero;
+        bgRt.anchorMax = Vector2.one;
+        bgRt.offsetMin = Vector2.zero;
+        bgRt.offsetMax = Vector2.zero;
+        marker.BgImage = bgObj.AddComponent<Image>();
+        marker.BgImage.color = MarkerBgColor;
+
+        var accentObj = new GameObject("Accent");
+        accentObj.transform.SetParent(marker.Root.transform, false);
+        var accentRt = accentObj.AddComponent<RectTransform>();
+        accentRt.anchorMin = Vector2.zero;
+        accentRt.anchorMax = new Vector2(0f, 1f);
+        accentRt.offsetMin = Vector2.zero;
+        accentRt.offsetMax = new Vector2(4f, 0f);
+        marker.AccentImage = accentObj.AddComponent<Image>();
+
+        var typeObj = new GameObject("TypeText");
+        typeObj.transform.SetParent(marker.Root.transform, false);
+        var typeRt = typeObj.AddComponent<RectTransform>();
+        typeRt.anchorMin = new Vector2(0f, 0.5f);
+        typeRt.anchorMax = Vector2.one;
+        typeRt.offsetMin = new Vector2(10f, 0f);
+        typeRt.offsetMax = new Vector2(-4f, 0f);
+        marker.TypeText = typeObj.AddComponent<TextMeshProUGUI>();
+        marker.TypeText.fontSize = 13;
+        marker.TypeText.color = Color.white;
+        marker.TypeText.alignment = TextAlignmentOptions.Left;
+        marker.TypeText.overflowMode = TextOverflowModes.Ellipsis;
+
+        var metaObj = new GameObject("MetaText");
+        metaObj.transform.SetParent(marker.Root.transform, false);
+        var metaRt = metaObj.AddComponent<RectTransform>();
+        metaRt.anchorMin = Vector2.zero;
+        metaRt.anchorMax = new Vector2(1f, 0.5f);
+        metaRt.offsetMin = new Vector2(10f, 0f);
+        metaRt.offsetMax = new Vector2(-4f, 0f);
+        marker.MetaText = metaObj.AddComponent<TextMeshProUGUI>();
+        marker.MetaText.fontSize = 11;
+        marker.MetaText.color = new Color(0.82f, 0.88f, 0.86f, 0.95f);
+        marker.MetaText.alignment = TextAlignmentOptions.Left;
+        marker.MetaText.overflowMode = TextOverflowModes.Ellipsis;
+
+        _markerPool.Add(marker);
+        return marker;
+    }
+
+    private static void HideAllMarkers()
+    {
+        foreach (var m in _markerPool)
+            m.Root.SetActive(false);
+    }
+
+    private static void UpdateMarkers()
+    {
+        if (WorldPings.Count == 0 || GetCamera() == null)
+        {
+            HideAllMarkers();
+            return;
+        }
+        EnsureMarkerPanel();
+        if (_markerPanel == null) return;
+
+        var camera = GetCamera()!;
+        var now = Time.time;
+        var activeIndex = 0;
+
+        foreach (var ping in WorldPings)
+        {
+            if (ping.ExpiresAt <= now) continue;
+            var position = ping.ResolvePosition();
+            var screen = camera.WorldToScreenPoint(position);
+            if (screen.z <= 0) continue;
+
+            var marker = GetOrCreateMarkerUI(activeIndex);
+            var rt = (RectTransform)marker.Root.transform;
+            rt.anchoredPosition = new Vector2(screen.x, screen.y);
+
+            var distance = Vector3.Distance(camera.transform.position, position);
+            var remaining = ping.ExpiresAt - now;
+            var alpha = Mathf.Clamp(remaining / Mathf.Min(1.5f, ping.DurationSeconds), 0.25f, 1f);
+            var distanceFade = Mathf.Clamp01(1f - distance / 120f);
+            alpha *= Mathf.Max(0.4f, distanceFade);
+
+            var accentColor = GetMarkerColor(ping.PingType);
+            var age = ping.DurationSeconds - remaining;
+            if (age < 1f)
+            {
+                var pulse = 0.5f + 0.5f * Mathf.Sin(age * Mathf.PI * 6f);
+                accentColor = Color.Lerp(accentColor, Color.white, pulse * 0.35f);
+            }
+
+            marker.Group.alpha = alpha;
+            marker.TypeText.text = ping.PingType;
+            var distText = ((int)Math.Round(Math.Max(0, distance))).ToString(CultureInfo.InvariantCulture) + "m";
+            marker.MetaText.text = $"{ping.OwnerName}  {distText}";
+            marker.AccentImage.color = accentColor;
+            marker.Root.SetActive(true);
+            activeIndex++;
+        }
+
+        for (var i = activeIndex; i < _markerPool.Count; i++)
+            _markerPool[i].Root.SetActive(false);
+    }
+
+    private static Color GetMarkerColor(string typeText) => typeText switch
+    {
+        "GO" => MarkerGoColor,
+        "DANGER" or "ENEMY" => MarkerDangerColor,
+        "ITEM" or "CART" => MarkerItemColor,
+        _ => MarkerUtilityColor
+    };
 
     private sealed class WorldPingMarker
     {
-        private readonly WorldPingMarkerState _state;
+        private readonly Vector3 _fixedPosition;
+        private readonly int _followViewId;
+        private readonly float _offsetY;
 
         public WorldPingMarker(Vector3 position, string ownerName, string pingType, float expiresAt, int followViewId, float offsetY)
         {
-            Position = position;
+            _fixedPosition = position;
+            _followViewId = followViewId;
+            _offsetY = offsetY;
             OwnerName = ownerName;
             PingType = string.IsNullOrWhiteSpace(pingType) ? "PING" : pingType;
             ExpiresAt = expiresAt;
-            _state = new WorldPingMarkerState(position.x, position.y, position.z, followViewId, offsetY);
+            DurationSeconds = Mathf.Max(0.1f, expiresAt - Time.time);
         }
 
-        public Vector3 Position { get; }
-
         public string OwnerName { get; }
-
         public string PingType { get; }
-
         public float ExpiresAt { get; }
+        public float DurationSeconds { get; }
 
         public Vector3 ResolvePosition()
         {
-            var resolved = _state.ResolvePosition(ResolvePhotonViewPosition);
-            return new Vector3(resolved.X, resolved.Y, resolved.Z);
-        }
-
-        private static (float X, float Y, float Z)? ResolvePhotonViewPosition(int viewId)
-        {
-            var photonView = PhotonView.Find(viewId);
-            if (photonView is null)
+            if (_followViewId > 0)
             {
-                return null;
+                try
+                {
+                    var pv = PhotonView.Find(_followViewId);
+                    if (pv != null)
+                        return pv.transform.position + Vector3.up * _offsetY;
+                }
+                catch (Exception ex)
+                {
+                    Log.Error($"ResolvePosition failed for viewId={_followViewId}", ex);
+                }
             }
-
-            var position = photonView.transform.position;
-            return (position.x, position.y, position.z);
+            return _fixedPosition;
         }
+    }
+
+    private sealed class WorldPingEventCallback : IOnEventCallback
+    {
+        public void OnEvent(EventData photonEvent)
+        {
+            try
+            {
+                HandleWorldPingEvent(photonEvent);
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"OnEvent callback failed for code={photonEvent.Code}", ex);
+            }
+        }
+    }
+
+    // --- Procedural ping audio ---
+
+    private static void PlayPingAudio(string pingType, bool isLocal)
+    {
+        if (_pingAudioEnabled?.Value != true) return;
+
+        try
+        {
+            EnsureAudioSource();
+            if (_audioSource == null) return;
+
+            var clip = GetOrCreateToneClip(pingType, isLocal);
+            if (clip == null) return;
+
+            _audioSource.PlayOneShot(clip, Mathf.Clamp01(_pingAudioVolume?.Value ?? 0.35f));
+        }
+        catch (Exception ex)
+        {
+            Log.Error("PlayPingAudio failed", ex);
+        }
+    }
+
+    private static void EnsureAudioSource()
+    {
+        if (_audioSource != null) return;
+
+        var go = new GameObject("InfiniPingAudio");
+        UnityEngine.Object.DontDestroyOnLoad(go);
+        _audioSource = go.AddComponent<AudioSource>();
+        _audioSource.spatialBlend = 0f;
+        _audioSource.playOnAwake = false;
+        Log.Debug("Ping AudioSource created");
+    }
+
+    private static AudioClip? GetOrCreateToneClip(string pingType, bool isLocal)
+    {
+        var key = $"{pingType}_{(isLocal ? "local" : "remote")}";
+        if (PingAudioClips.TryGetValue(key, out var existing))
+            return existing;
+
+        var (freq, duration, useDouble) = pingType switch
+        {
+            "DANGER" or "ENEMY" => (660f, 0.18f, true),
+            "ITEM" or "CART"    => (880f, 0.12f, false),
+            "EXTRACT"           => (1046f, 0.15f, false),
+            _                   => (784f, 0.10f, false),
+        };
+
+        if (!isLocal) freq *= 0.85f;
+
+        var clip = useDouble ? GenerateDoubleTone(key, freq, freq * 1.25f, duration) : GenerateTone(key, freq, duration);
+        PingAudioClips[key] = clip;
+        return clip;
+    }
+
+    private static AudioClip GenerateTone(string name, float frequency, float duration)
+    {
+        const int sampleRate = 44100;
+        var sampleCount = Mathf.Max(1, (int)(sampleRate * duration));
+        var samples = new float[sampleCount];
+
+        for (var i = 0; i < sampleCount; i++)
+        {
+            var t = (float)i / sampleRate;
+            var envelope = 1f - t / duration;
+            samples[i] = Mathf.Sin(2f * Mathf.PI * frequency * t) * envelope * 0.5f;
+        }
+
+        var clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private static AudioClip GenerateDoubleTone(string name, float freq1, float freq2, float duration)
+    {
+        const int sampleRate = 44100;
+        var halfSamples = Mathf.Max(1, (int)(sampleRate * duration * 0.5f));
+        var totalSamples = halfSamples * 2;
+        var gapSamples = (int)(sampleRate * 0.04f);
+        var fullLength = totalSamples + gapSamples;
+        var samples = new float[fullLength];
+
+        for (var i = 0; i < halfSamples; i++)
+        {
+            var t = (float)i / sampleRate;
+            var env = 1f - t / (duration * 0.5f);
+            samples[i] = Mathf.Sin(2f * Mathf.PI * freq1 * t) * env * 0.5f;
+        }
+
+        for (var i = 0; i < halfSamples; i++)
+        {
+            var t = (float)i / sampleRate;
+            var env = 1f - t / (duration * 0.5f);
+            samples[halfSamples + gapSamples + i] = Mathf.Sin(2f * Mathf.PI * freq2 * t) * env * 0.5f;
+        }
+
+        var clip = AudioClip.Create(name, fullLength, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 }

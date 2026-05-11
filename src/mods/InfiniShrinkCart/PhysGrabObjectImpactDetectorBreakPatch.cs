@@ -1,4 +1,6 @@
+using System;
 using HarmonyLib;
+using InfiniCore;
 
 namespace InfiniShrinkCart;
 
@@ -7,6 +9,14 @@ internal static class PhysGrabObjectImpactDetectorBreakPatch
 {
     private static bool Prefix(PhysGrabObjectImpactDetector __instance)
     {
-        return InfiniShrinkCartPlugin.ShouldAllowValueLoss(__instance);
+        try
+        {
+            return InfiniShrinkCartPlugin.ShouldAllowValueLoss(__instance);
+        }
+        catch (Exception ex)
+        {
+            InfiniShrinkCartPlugin.Log.Error("PhysGrabObjectImpactDetectorBreakPatch patch failed", ex);
+            return true;
+        }
     }
 }

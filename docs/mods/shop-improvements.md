@@ -1,37 +1,27 @@
 # Shop Improvements
 
-## Goal
+Shop stock and price overrides with purchase history sync.
 
-Improve shop readability, configuration, and multiplayer state consistency.
+## Configuration
 
-## Features
+| Key | Description |
+|-----|-------------|
+| `Enabled` | Toggle the mod on/off |
+| `ItemStockOverride` | Override stock count for shop items |
+| `UpgradeStockOverride` | Override stock count for upgrades |
+| `HealthPackStockOverride` | Override stock count for health packs |
+| `UpgradePriceMultiplier` | Multiplier applied to upgrade prices |
+| `SyncPurchaseHistory` | Sync purchase history via Photon events |
+| `ShowShopSummary` | Show IMGUI shop summary overlay |
 
-- Better shop item visibility
-- Configurable shop stock
-- Optional more shop items
-- Shop purchase history
-- Late-join shop purchase sync
-- Optional Team Status HUD shop summary
+## Behavior
 
-## Core Dependencies
+- Stock overrides apply before `ShopManager.ShopInitialize()`.
+- Price multiplier applies after `ShopManager.UpgradeValueGet()`.
+- Purchase history tracks shopping-list additions/removals by item name.
+- Purchase history syncs compact sorted snapshots through Photon events and room properties.
+- IMGUI overlay shows a shop summary when enabled.
 
-- Network sync helpers
-- Host config sync
-- Suite logger
-- Late-join state sync
+## Not Included
 
-## Design Rules
-
-- Host shop state is authoritative.
-- Do not duplicate purchases for late joiners.
-- Configurable stock changes must be explicit.
-- Log shop sync failures clearly.
-
-## Implemented Slice
-
-- Core policy for explicit stock overrides and upgrade price multiplier.
-- Purchase history tracker counts shopping-list additions/removals by item name.
-- Purchase history can emit sorted diagnostic summaries such as `Health Pack:2, Upgrade B:1`.
-- Configurable `ItemStockOverride`, `UpgradeStockOverride`, and `HealthPackStockOverride` apply before `ShopManager.ShopInitialize()`.
-- Configurable `UpgradePriceMultiplier` applies after `ShopManager.UpgradeValueGet()`.
-- Purchase history syncs compact sorted snapshots through Photon events and room properties for diagnostics.
+No item visibility improvements, no late-join inventory sync.

@@ -1,50 +1,34 @@
 # Ping System
 
-## Goal
+World ping system via configurable key with radial wheel and multiplayer sync.
 
-Add a lightweight, networked ping system for communication and object marking.
+## Configuration
 
-## Target Features
+| Key | Description |
+|-----|-------------|
+| `Enabled` | Toggle the mod on/off |
+| `WorldPingEnabled` | Enable world pings |
+| `WorldPingKey` | Key to trigger world ping (default: middle mouse) |
+| `RadialWheelDelay` | Delay before radial wheel opens on hold |
+| `RadialWheelRadius` | Radial wheel display radius |
+| `RadialWheelDeadZone` | Dead zone for radial wheel selection |
+| `WorldPingRange` | Maximum raycast range for pings |
+| `WorldPingCooldown` | Cooldown between pings |
+| `WorldPingDuration` | How long pings remain visible |
+| `FollowTargetedObjects` | Pings follow the targeted object if it moves |
+| `FollowMarkerOffsetY` | Vertical offset for following markers |
+| `ItemPingAmount` / `MaxItemPingAmount` | Item ping count and safety cap |
+| `ItemPingFrequency` / `MaxItemPingFrequency` | Item ping rate and safety cap |
+| `ItemPingDuration` / `MaxItemPingDuration` | Item ping duration and safety cap |
 
-- Ping ground
-- Ping item or valuable
-- Ping door
-- Ping enemy
-- Ping cart
-- Ping extraction
-- Ping danger
-- Ping "come here"
-- Quick ping
-- Radial ping wheel
-- Smart target detection
-- Object-following pings
-- Native-looking highlight mode
-- Distance display
-- Configurable keybind
-- Configurable range, cooldown, and duration
-- Lightweight network events only
+## Features
 
-## Core Dependencies
+- Camera raycast to detect ping targets (go, danger, item, door, enemy, cart, extraction).
+- IMGUI radial wheel for ping type selection (hold key, release to send).
+- Multiplayer sync via Photon `RaiseEvent`.
+- Object-following pings via Photon ViewID; falls back to hit position if object despawns.
+- Configurable cooldown, duration, and range with safety caps.
 
-- Ping target detector
-- Player registry
-- Network sync helpers
-- Suite logger
+## Not Included
 
-## Design Rules
-
-- Network only ping create, update, and remove events.
-- Object-following pings must stop cleanly when the object despawns.
-- Door pings should show door state if detectable.
-- Cooldowns should prevent network spam.
-
-## Implemented Slice
-
-- Core ping policy handles enabled state, cooldown, duration, and range.
-- Core ping visuals clamp configured amount, frequency, and duration to explicit safety caps.
-- `InfiniPingSystem` patches the game's verified built-in `ItemEquippable.SendPing` path to make item pings more visible/configurable.
-- `InfiniPingSystem` exposes `MaxItemPingAmount`, `MaxItemPingFrequency`, and `MaxItemPingDuration` safety caps.
-- `InfiniPingSystem` adds networked world pings using a camera raycast, Photon RaiseEvent messages, cooldowns, duration, range, and simple on-screen labels.
-- World ping types include go, danger, item, door, enemy, cart, and extraction markers.
-- Holding the ping key opens an IMGUI radial wheel after a configurable delay; releasing sends the selected ping type.
-- Object-following custom ping labels are implemented for Photon-backed raycast targets; if the object despawns, the marker falls back to the original hit position until it expires.
+No native game highlight mode.

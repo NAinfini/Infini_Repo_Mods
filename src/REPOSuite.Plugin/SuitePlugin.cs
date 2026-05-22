@@ -2,7 +2,6 @@ using BepInEx;
 using HarmonyLib;
 using REPOSuite.Core.Logging;
 using REPOSuite.Core.Modules;
-using REPOSuite.Plugin.Diagnostics;
 using REPOSuite.Plugin.Extraction;
 using REPOSuite.Plugin.Flashlight;
 using REPOSuite.Plugin.Health;
@@ -28,7 +27,6 @@ public sealed class SuitePlugin : BaseUnityPlugin
     private void Awake()
     {
         _suiteLogger.Info("Core", $"{PluginName} {PluginVersion} starting.");
-        PerformanceGuardModule.Initialize(Config, _suiteLogger, _moduleRegistry);
         ExtractionControlModule.Initialize(Config, _suiteLogger);
         FlashlightQolModule.Initialize(Config, _suiteLogger);
         HealthRegenModule.Initialize(Config, _suiteLogger);
@@ -45,11 +43,6 @@ public sealed class SuitePlugin : BaseUnityPlugin
         _suiteLogger.Info("Core", "Verified gameplay patches installed.");
 
         Logger.LogInfo($"{PluginName} initialized with {_moduleRegistry.GetAllModules().Count} module descriptors.");
-    }
-
-    private void Update()
-    {
-        PerformanceGuardModule.Instance?.Tick();
     }
 
     private void OnDestroy()
@@ -70,7 +63,6 @@ public sealed class SuitePlugin : BaseUnityPlugin
                 SuiteModuleId.ReviveHead => ReviveHeadModule.Instance?.IsEnabled == true,
                 SuiteModuleId.FlashlightQol => FlashlightQolModule.Instance?.IsEnabled == true,
                 SuiteModuleId.ExtractionControl => ExtractionControlModule.Instance?.IsEnabled == true,
-                SuiteModuleId.PerformanceGuard => PerformanceGuardModule.Instance?.IsEnabled == true,
                 SuiteModuleId.SafeZoneProtection => SafeZoneProtectionModule.Instance?.IsEnabled == true,
                 SuiteModuleId.ShopImprovements => ShopImprovementsModule.Instance?.IsEnabled == true,
                 SuiteModuleId.SharedTeamUpgrades => SharedTeamUpgradesModule.Instance?.IsEnabled == true,

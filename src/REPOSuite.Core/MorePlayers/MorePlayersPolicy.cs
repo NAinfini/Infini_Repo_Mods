@@ -37,6 +37,11 @@ public sealed class MorePlayersPolicy
         return $"{Math.Max(0, currentPlayers)} / {ResolveMaxPlayers(originalMaxPlayers)}";
     }
 
+    public bool ShouldUseNativeSetMaxPlayers(int currentMaxPlayers, int originalMaxPlayers)
+    {
+        return IsEnabled && Math.Max(1, currentMaxPlayers) != ResolveMaxPlayers(originalMaxPlayers);
+    }
+
     public string BuildLobbyRoomNameWithCount(string roomName, string countText)
     {
         var baseName = roomName ?? string.Empty;
@@ -53,6 +58,21 @@ public sealed class MorePlayersPolicy
         return $"{baseName} ({countText})";
     }
 
+    public bool ShouldInvokeLobbyConfirmationDirectly(string? buttonName, string? buttonText, string? menuPageName)
+    {
+        return false;
+    }
+
+    public bool ShouldInvokeServerSelectionDirectly(string? serverElementName)
+    {
+        return false;
+    }
+
+    public static bool ShouldPatchNetworkRoomFlow(bool patchNetworkRoomFlow)
+    {
+        return patchNetworkRoomFlow;
+    }
+
     private static bool IsLobbyCountSuffix(string suffix)
     {
         var separatorIndex = suffix.IndexOf('/');
@@ -65,4 +85,5 @@ public sealed class MorePlayersPolicy
         var right = suffix.Substring(separatorIndex + 1).Trim();
         return int.TryParse(left, out _) && int.TryParse(right, out _);
     }
+
 }

@@ -11,8 +11,7 @@ internal static class RunManagerChangeLevelPatch
     {
         try
         {
-            if (InfiniEndScreenSummaryPlugin.ShouldLogSummary(_completedLevel, _levelFailed))
-                InfiniEndScreenSummaryPlugin.LogSummary();
+            InfiniEndScreenSummaryPlugin.OnLevelChanging(_completedLevel, _levelFailed);
         }
         catch (Exception ex)
         {

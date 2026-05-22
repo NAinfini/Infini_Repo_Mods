@@ -27,4 +27,9 @@ public static class PingWheelSelection
         var shiftedAngle = (angle + (sectionSize / 2d)) % 360d;
         return (int)Math.Floor(shiftedAngle / sectionSize);
     }
+
+    public static int? ResolveReleaseSelection(bool wheelVisible, int? selectedIndex, int quickPingIndex)
+    {
+        return wheelVisible ? selectedIndex : Math.Max(0, quickPingIndex);
+    }
 }

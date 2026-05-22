@@ -17,7 +17,17 @@ public sealed class ReviveHeadPolicy
 
     public bool ShouldRevive(bool isInTruck, bool isInExtraction, bool hasRevived)
     {
+        return ShouldRevive(isInTruck, isInExtraction, hasRevived, isInCart: false);
+    }
+
+    public bool ShouldRevive(bool isInTruck, bool isInExtraction, bool hasRevived, bool isInCart)
+    {
         if (!IsEnabled || hasRevived)
+        {
+            return false;
+        }
+
+        if (isInCart)
         {
             return false;
         }

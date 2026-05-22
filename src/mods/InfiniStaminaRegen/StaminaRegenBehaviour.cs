@@ -6,6 +6,11 @@ internal sealed class StaminaRegenBehaviour : MonoBehaviour
 {
     internal PlayerController? PlayerController;
 
+    private void Start()
+    {
+        InfiniStaminaRegenPlugin.EnsureCallback();
+    }
+
     private void Update()
     {
         if (PlayerController != null)

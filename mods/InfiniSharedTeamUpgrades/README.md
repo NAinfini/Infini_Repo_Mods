@@ -6,29 +6,34 @@ When one player buys an upgrade, the whole team gets it.
 
 InfiniSharedTeamUpgrades removes the grind of individual upgrade purchases in R.E.P.O. When any player buys an upgrade, every teammate receives the same upgrade automatically. Late joiners are synced to the team's highest upgrade levels so nobody falls behind, no matter when they connect.
 
+**Host-only** -- only the host needs this mod installed. Teammates play completely vanilla.
+
 ## Features
 
+- **True Host-Only** -- Only the host needs the mod. Clients require zero installation; upgrades are distributed via the game's built-in RPCs
+- **Auto-Discovery** -- All upgrade types (vanilla and modded) are detected automatically at runtime by scanning `StatsManager` dictionaries. No hardcoded upgrade list; won't break when R.E.P.O. ships new upgrades
 - **Team-Wide Upgrades** -- Every upgrade purchase is distributed to all connected players instantly
-- **13 Supported Upgrades** -- Health, Stamina, Speed, Strength, Range, Throw, Launch, Extra Jump, Map Player Count, Tumble Climb, Tumble Wings, Crouch Rest, Death Head Battery
 - **Late Joiner Sync** -- Players who join mid-run are automatically brought up to the team's current upgrade levels
-- **Host-Only Distribution** -- The master client handles all upgrade distribution to prevent duplicates and conflicts
-- **Duplicate Prevention** -- Upgrade events are tracked by ID so the same upgrade is never applied twice
+- **Share Notifications** -- Recipients see a brief HUD notification when they receive a shared upgrade (configurable)
+- **Duplicate Prevention** -- Upgrade state is diffed before/after purchase to ensure the same upgrade is never applied twice
 
 ## Configuration
 
-| Setting | Default | Range | Description |
-|---------|---------|-------|-------------|
-| `Enabled` | `true` | -- | Master toggle for the mod |
-| `ShareVanillaUpgrades` | `true` | -- | Distribute purchased upgrades to all teammates |
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `Enabled` | `true` | Master toggle for the mod |
+| `ShowShareNotification` | `true` | Show a brief HUD notification when receiving a shared upgrade |
 
 ## How It Works
 
-The mod hooks into the game's upgrade purchase flow. When a player buys an upgrade, the host detects the change by diffing the `StatsManager` upgrade dictionaries before and after the purchase. For each new upgrade level, the host calls `PunManager.TesterUpgradeCommandRPC` for every other player to apply the same upgrade. Upgrade state is tracked per player and per upgrade type to determine what each teammate is missing. When a new player joins, the host compares their upgrade levels against the team maximum and distributes any missing upgrades. Duplicate applications are ignored by tracking processed event IDs.
+The mod hooks into the game's upgrade purchase flow via a Harmony patch on `ItemUpgrade.PlayerUpgrade`. The host detects the change by diffing `StatsManager` upgrade dictionaries before and after the purchase. For each new upgrade level, the host calls `PunManager.TesterUpgradeCommandRPC` for every other player to apply the same upgrade. When a new player joins, the host compares their upgrade levels against the team maximum and distributes any missing upgrades.
+
+Because the host's Harmony patch fires for all players' purchases (the game syncs upgrades via Photon RPCs natively), no client-side mod installation is needed.
 
 ## Compatibility
 
-- **Host-only** -- Only the host needs the mod; upgrades are distributed via the game's existing `TesterUpgradeCommandRPC`
-- No custom networking; uses built-in RPC calls
+- **Host-only** -- Only the host needs the mod installed
+- Auto-discovers all `playerUpgrade*` keys, including modded upgrades from other mods
 - Compatible with R.E.P.O. 0.4.0+
 
 ## Requirements

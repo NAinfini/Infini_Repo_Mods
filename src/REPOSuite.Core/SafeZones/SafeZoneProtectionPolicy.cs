@@ -20,4 +20,9 @@ public sealed class SafeZoneProtectionPolicy
         return IsEnabled &&
             ((ProtectTruck && isInTruck) || (ProtectExtraction && isInExtraction));
     }
+
+    public bool ShouldBlockValuableDamage(bool isValuable, bool isInTruck, bool isInExtraction)
+    {
+        return isValuable && ShouldBlockPlayerDamage(isInTruck, isInExtraction);
+    }
 }

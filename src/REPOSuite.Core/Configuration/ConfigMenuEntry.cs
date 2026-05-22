@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace REPOSuite.Core.Configuration;
 
@@ -13,7 +15,8 @@ public sealed class ConfigMenuEntry
         object? value,
         object? minimum,
         object? maximum,
-        bool hidden = false)
+        bool hidden = false,
+        IReadOnlyList<string>? options = null)
     {
         PluginName = string.IsNullOrWhiteSpace(pluginName) ? "Unknown" : pluginName;
         Section = string.IsNullOrWhiteSpace(section) ? "General" : section;
@@ -23,6 +26,10 @@ public sealed class ConfigMenuEntry
         Minimum = minimum;
         Maximum = maximum;
         Hidden = hidden;
+        Options = options?
+            .Where(option => !string.IsNullOrWhiteSpace(option))
+            .Select(option => option.Trim())
+            .ToArray() ?? Array.Empty<string>();
     }
 
     public string PluginName { get; }
@@ -41,10 +48,16 @@ public sealed class ConfigMenuEntry
 
     public bool Hidden { get; }
 
+    public IReadOnlyList<string> Options { get; }
+
+    public bool HasOptions => Options.Count > 0;
+
     public string RangeText =>
         Minimum is null || Maximum is null
             ? string.Empty
             : $"{FormatValue(Minimum)} - {FormatValue(Maximum)}";
+
+    public string OptionText => HasOptions ? string.Join(" / ", Options) : string.Empty;
 
     private static string FormatValue(object value)
     {

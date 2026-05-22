@@ -15,6 +15,7 @@ internal static class EnemyHealthAwakePatch
         try
         {
             if (!InfiniEnemyOrbsPlugin.IsEnabled) return;
+            if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (SpawnValuableMaxRef == null)
             {
                 InfiniEnemyOrbsPlugin.Log.WarnOnce("field_missing", "EnemyHealth.spawnValuableMax field not found — orb cap unchanged");

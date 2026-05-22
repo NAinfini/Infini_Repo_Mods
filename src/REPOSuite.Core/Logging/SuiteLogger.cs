@@ -22,6 +22,8 @@ public sealed class SuiteLogger
 
     public SuiteLogLevel MinimumLevel { get; }
 
+    public event Action<SuiteLogEntry>? EntryLogged;
+
     public void Trace(string moduleName, string message) => Log(SuiteLogLevel.Trace, moduleName, message);
 
     public void Debug(string moduleName, string message) => Log(SuiteLogLevel.Debug, moduleName, message);
@@ -59,6 +61,8 @@ public sealed class SuiteLogger
                 _entries.RemoveAt(0);
             }
         }
+
+        EntryLogged?.Invoke(entry);
     }
 
     public IReadOnlyList<SuiteLogEntry> GetRecentEntries()

@@ -82,10 +82,14 @@ public sealed class InfiniShopImprovementsPlugin : BaseUnityPlugin
 
     private static void EnsurePhotonCallback()
     {
+        if (PhotonNetwork.NetworkingClient == null)
+        {
+            _photonCallbackRegistered = false;
+            return;
+        }
         if (_photonCallbackRegistered) return;
         try
         {
-            if (PhotonNetwork.NetworkingClient == null) return;
             PhotonNetwork.AddCallbackTarget(EventCallback);
             MergeRoomHistory();
             _photonCallbackRegistered = true;
@@ -101,7 +105,15 @@ public sealed class InfiniShopImprovementsPlugin : BaseUnityPlugin
 
     private static string NormalizeItemName(string itemName)
     {
-        return string.IsNullOrWhiteSpace(itemName) ? "unknown" : itemName.Trim();
+        if (string.IsNullOrWhiteSpace(itemName)) return "unknown";
+        var name = itemName.Trim();
+        if (name.StartsWith("Item Upgrade Player ", StringComparison.OrdinalIgnoreCase))
+            name = name.Substring("Item Upgrade Player ".Length);
+        else if (name.StartsWith("Item Upgrade ", StringComparison.OrdinalIgnoreCase))
+            name = name.Substring("Item Upgrade ".Length);
+        else if (name.StartsWith("Item ", StringComparison.OrdinalIgnoreCase))
+            name = name.Substring("Item ".Length);
+        return name;
     }
 
     private static int GetPurchaseCount(string itemName)
@@ -199,37 +211,58 @@ public sealed class InfiniShopImprovementsPlugin : BaseUnityPlugin
             return;
         }
 
-        if (!EnsureSummaryPanel()) return;
-        _summaryPanel!.SetVisible(true);
+        var (total, top) = GetPurchaseSummaryData(maxItems: 10);
+        var lineCount = Math.Max(1, top.Count);
+        var panelH = 60f + lineCount * 16f;
 
-        var (total, top) = GetPurchaseSummaryData(maxItems: 3);
+        RebuildSummaryPanel(panelH);
+        if (_summaryPanel == null) return;
+        _summaryPanel.SetVisible(true);
+
         _summaryTotal!.text = total.ToString(CultureInfo.InvariantCulture) + (total == 1 ? " team pick" : " team picks");
-        _summaryItems!.text = top.Count == 0
-            ? "No team purchases yet"
-            : string.Join(", ", top.Select(t => $"{t.name} x{t.count.ToString(CultureInfo.InvariantCulture)}"));
+        if (top.Count == 0)
+        {
+            _summaryItems!.text = "No team purchases yet";
+        }
+        else
+        {
+            var lines = top.Select(t => $"{t.name} x{t.count.ToString(CultureInfo.InvariantCulture)}");
+            _summaryItems!.text = string.Join("\n", lines);
+        }
     }
 
-    private static bool EnsureSummaryPanel()
-    {
-        if (_summaryPanel != null && _summaryPanel.Root != null) return true;
+    private static float _lastPanelHeight;
 
-        _summaryPanel = InfiniHud.CreatePanel("ShopSummary", HudAnchor.TopRight, new Vector2(340f, 80f), new Vector2(-18f, -18f));
-        if (_summaryPanel == null) return false;
+    private static void RebuildSummaryPanel(float panelH)
+    {
+        if (_summaryPanel != null && _summaryPanel.Root != null && Math.Abs(_lastPanelHeight - panelH) < 1f) return;
+
+        if (_summaryPanel?.Root != null)
+            UnityEngine.Object.Destroy(_summaryPanel.Root);
+        _summaryPanel = null;
+        _summaryTitle = null;
+        _summaryTotal = null;
+        _summaryItems = null;
+
+        const float panelW = 280f;
+        _lastPanelHeight = panelH;
+
+        _summaryPanel = InfiniHud.CreatePanel("ShopSummary", HudAnchor.TopRight, new Vector2(panelW, panelH), new Vector2(-18f, -18f));
+        if (_summaryPanel == null) return;
 
         InfiniHud.CreateImage(_summaryPanel, "BG", new Color(0.035f, 0.043f, 0.048f, 0.86f),
-            size: new Vector2(340f, 80f));
+            size: new Vector2(panelW, panelH));
         InfiniHud.CreateImage(_summaryPanel, "Accent", new Color(1f, 0.76f, 0.30f, 0.95f),
-            size: new Vector2(4f, 80f), localPosition: new Vector2(-168f, 0f));
+            size: new Vector2(3f, panelH), localPosition: new Vector2(-panelW / 2f + 1.5f, 0f));
 
-        _summaryTitle = InfiniHud.CreateText(_summaryPanel, "Title", "Team Shopping", 16, Color.white,
-            TextAlignmentOptions.TopLeft, new Vector2(300f, 22f), new Vector2(12f, 28f));
-        _summaryTotal = InfiniHud.CreateText(_summaryPanel, "Total", "", 13, new Color(0.86f, 0.9f, 0.86f, 0.95f),
-            TextAlignmentOptions.TopLeft, new Vector2(300f, 18f), new Vector2(12f, 8f));
-        _summaryItems = InfiniHud.CreateText(_summaryPanel, "Items", "", 13, new Color(0.86f, 0.9f, 0.86f, 0.95f),
-            TextAlignmentOptions.TopLeft, new Vector2(300f, 18f), new Vector2(12f, -12f));
+        _summaryTitle = InfiniHud.CreateText(_summaryPanel, "Title", "Team Shopping", 14, Color.white,
+            TextAlignmentOptions.TopLeft, new Vector2(panelW - 24f, 20f), new Vector2(10f, panelH / 2f - 12f));
+        _summaryTotal = InfiniHud.CreateText(_summaryPanel, "Total", "", 11, new Color(0.86f, 0.9f, 0.86f, 0.95f),
+            TextAlignmentOptions.TopLeft, new Vector2(panelW - 24f, 16f), new Vector2(10f, panelH / 2f - 30f));
+        _summaryItems = InfiniHud.CreateText(_summaryPanel, "Items", "", 11, new Color(0.86f, 0.9f, 0.86f, 0.95f),
+            TextAlignmentOptions.TopLeft, new Vector2(panelW - 24f, panelH - 50f), new Vector2(10f, -4f));
 
-        Log.Debug("Canvas shop summary panel created");
-        return true;
+        Log.Debug($"Shop summary panel created (h={panelH})");
     }
 
     // --- Public API called by patches ---
@@ -248,6 +281,8 @@ public sealed class InfiniShopImprovementsPlugin : BaseUnityPlugin
             Log.DebugOnce("ApplyStockOverrides.guard", "ApplyStockOverrides skipped: disabled or null guard");
             return;
         }
+
+        if (!IsHostOrSingleplayer()) return;
 
         EnsurePhotonCallback();
 
@@ -273,6 +308,7 @@ public sealed class InfiniShopImprovementsPlugin : BaseUnityPlugin
             Log.DebugOnce("ApplyUpgradePrice.guard", "ApplyUpgradePrice skipped: disabled");
             return (int)Math.Max(0, price);
         }
+
         var multiplier = _upgradePriceMultiplier?.Value ?? 1f;
         var result = (int)Math.Ceiling(Math.Max(0, price) * Math.Max(0, multiplier));
         Log.Debug($"UpgradePrice: {price} * {multiplier} = {result}");

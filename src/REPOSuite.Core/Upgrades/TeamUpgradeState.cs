@@ -6,6 +6,16 @@ namespace REPOSuite.Core.Upgrades;
 
 public sealed class TeamUpgradeState
 {
+    private static readonly Dictionary<string, string> UpgradeKeyAliases = new(StringComparer.Ordinal)
+    {
+        ["player-energy"] = "playerUpgradeStamina",
+        ["player-extra-jump"] = "playerUpgradeExtraJump",
+        ["player-grab-range"] = "playerUpgradeRange",
+        ["player-grab-strength"] = "playerUpgradeStrength",
+        ["player-health"] = "playerUpgradeHealth",
+        ["player-sprint-speed"] = "playerUpgradeSpeed"
+    };
+
     private readonly HashSet<string> _appliedEventIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _levels = new(StringComparer.Ordinal);
 
@@ -61,7 +71,8 @@ public sealed class TeamUpgradeState
 
     public static string NormalizeUpgradeKey(string upgradeKey)
     {
-        return string.IsNullOrWhiteSpace(upgradeKey) ? "unknown" : upgradeKey.Trim();
+        var normalized = string.IsNullOrWhiteSpace(upgradeKey) ? "unknown" : upgradeKey.Trim();
+        return UpgradeKeyAliases.TryGetValue(normalized, out var canonical) ? canonical : normalized;
     }
 
     private static string NormalizeEventId(string eventId)

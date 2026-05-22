@@ -46,7 +46,20 @@ public sealed class ShopPurchaseHistory
 
     public string SerializeSnapshot()
     {
-        return string.Join("|", CreateSnapshot().Select(entry => $"{entry.ItemName}:{entry.Count}"));
+        return string.Join("|", CreateSnapshot().Select(entry => $"{EncodeItemName(entry.ItemName)}:{entry.Count}"));
+    }
+
+    public ShopPurchaseSummary CreatePremiumSummary(int maxItems)
+    {
+        var snapshot = CreateSnapshot();
+        return new ShopPurchaseSummary(
+            snapshot.Sum(entry => entry.Count),
+            snapshot
+                .Where(entry => entry.Count > 0)
+                .OrderByDescending(entry => entry.Count)
+                .ThenBy(entry => entry.ItemName, StringComparer.Ordinal)
+                .Take(Math.Max(1, maxItems))
+                .ToArray());
     }
 
     public void MergeSerializedSnapshot(string snapshot)
@@ -58,15 +71,31 @@ public sealed class ShopPurchaseHistory
 
         foreach (var token in snapshot.Split('|'))
         {
-            var parts = token.Split(':');
-            if (parts.Length != 2 || !int.TryParse(parts[1], out var count))
+            var separatorIndex = token.LastIndexOf(':');
+            if (separatorIndex <= 0 || separatorIndex >= token.Length - 1)
             {
                 continue;
             }
 
-            var itemName = NormalizeItemName(parts[0]);
+            var countText = token.Substring(separatorIndex + 1);
+            if (!int.TryParse(countText, out var count))
+            {
+                continue;
+            }
+
+            var itemName = NormalizeItemName(DecodeItemName(token.Substring(0, separatorIndex)));
             _counts[itemName] = Math.Max(GetCount(itemName), Math.Max(0, count));
         }
+    }
+
+    private static string EncodeItemName(string itemName)
+    {
+        return Uri.EscapeDataString(itemName);
+    }
+
+    private static string DecodeItemName(string itemName)
+    {
+        return Uri.UnescapeDataString(itemName);
     }
 
     private static string NormalizeItemName(string itemName)

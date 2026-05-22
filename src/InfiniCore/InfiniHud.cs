@@ -24,6 +24,7 @@ public static class InfiniHud
     private static Canvas? _gameCanvas;
     private static TMP_FontAsset? _gameFont;
     private static GameObject? _root;
+    private static GameObject? _ownedCanvas;
     private static bool _initPending = true;
     private static readonly List<HudPanel> Panels = new();
 
@@ -37,6 +38,11 @@ public static class InfiniHud
         {
             UnityEngine.Object.Destroy(_root);
             _root = null;
+        }
+        if (_ownedCanvas != null)
+        {
+            UnityEngine.Object.Destroy(_ownedCanvas);
+            _ownedCanvas = null;
         }
         _gameCanvas = null;
         _gameFont = null;
@@ -57,17 +63,48 @@ public static class InfiniHud
                     break;
                 }
             }
-            if (_gameCanvas == null) return false;
-            Log.Lifecycle("Game Hud canvas found");
+
+            if (_gameCanvas == null)
+            {
+                foreach (var canvas in UnityEngine.Object.FindObjectsOfType<Canvas>())
+                {
+                    if (canvas.renderMode == RenderMode.ScreenSpaceOverlay && canvas.gameObject.activeInHierarchy)
+                    {
+                        _gameCanvas = canvas;
+                        Log.Lifecycle($"Game Hud not found; using canvas '{canvas.name}'");
+                        break;
+                    }
+                }
+            }
+
+            if (_gameCanvas == null)
+            {
+                var canvasGo = new GameObject("InfiniHud.Canvas");
+                UnityEngine.Object.DontDestroyOnLoad(canvasGo);
+                var canvas = canvasGo.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 100;
+                canvasGo.AddComponent<CanvasScaler>();
+                canvasGo.AddComponent<GraphicRaycaster>();
+                _gameCanvas = canvas;
+                _ownedCanvas = canvasGo;
+                Log.Lifecycle("No game canvas found; created standalone overlay canvas");
+            }
+            else
+            {
+                Log.Lifecycle("Game Hud canvas found");
+            }
         }
 
         if (_gameFont == null)
         {
-            var taxHaul = _gameCanvas.transform.Find("Tax Haul");
-            if (taxHaul != null)
+            foreach (var tmp in UnityEngine.Object.FindObjectsOfType<TextMeshProUGUI>())
             {
-                var tmp = taxHaul.GetComponentInChildren<TextMeshProUGUI>();
-                if (tmp != null) _gameFont = tmp.font;
+                if (tmp.font != null)
+                {
+                    _gameFont = tmp.font;
+                    break;
+                }
             }
             if (_gameFont == null)
                 Log.WarnOnce("font-fallback", "Game font not found; TMP will use built-in default");

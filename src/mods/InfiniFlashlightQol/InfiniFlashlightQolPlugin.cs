@@ -49,10 +49,21 @@ public sealed class InfiniFlashlightQolPlugin : BaseUnityPlugin
             return;
         }
 
-        var baseVals = Bases.GetValue(controller, c => new BaseValues(c.spotlight.intensity, c.spotlight.range));
-        controller.spotlight.intensity = baseVals.Intensity * (_intensityMult?.Value ?? 1f);
-        controller.spotlight.range = baseVals.Range * (_rangeMult?.Value ?? 1f);
-        Log.DebugOnce("apply_ok", $"Flashlight tuned: intensity={controller.spotlight.intensity:F1}, range={controller.spotlight.range:F1}");
+        var light = controller.spotlight;
+        if (light.intensity <= 0f && light.range <= 0f) return;
+
+        if (!Bases.TryGetValue(controller, out var baseVals) || baseVals.Intensity <= 0f)
+        {
+            if (light.intensity <= 0f) return;
+            baseVals = new BaseValues(light.intensity, light.range);
+            Bases.Remove(controller);
+            Bases.Add(controller, baseVals);
+            Log.Debug($"Cached base values: intensity={baseVals.Intensity:F1}, range={baseVals.Range:F1}");
+        }
+
+        light.intensity = baseVals.Intensity * (_intensityMult?.Value ?? 1f);
+        light.range = baseVals.Range * (_rangeMult?.Value ?? 1f);
+        Log.DebugOnce("apply_ok", $"Flashlight tuned: intensity={light.intensity:F1}, range={light.range:F1}");
     }
 
     private sealed class BaseValues
@@ -75,6 +86,24 @@ internal static class FlashlightLightOnPatch
         catch (Exception ex)
         {
             InfiniFlashlightQolPlugin.Log.Error("FlashlightController.LightOn patch failed", ex);
+        }
+    }
+}
+
+[HarmonyPatch(typeof(FlashlightController), "Update")]
+internal static class FlashlightUpdatePatch
+{
+    private static void Postfix(FlashlightController __instance)
+    {
+        try
+        {
+            if (__instance?.spotlight == null) return;
+            if (__instance.spotlight.intensity <= 0f) return;
+            InfiniFlashlightQolPlugin.Apply(__instance);
+        }
+        catch (Exception ex)
+        {
+            InfiniFlashlightQolPlugin.Log.Error("FlashlightController.Update patch failed", ex);
         }
     }
 }

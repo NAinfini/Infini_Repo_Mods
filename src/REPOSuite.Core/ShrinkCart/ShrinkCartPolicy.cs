@@ -46,7 +46,24 @@ public sealed class ShrinkCartPolicy
         float currentScaleMultiplier,
         float deltaTimeSeconds)
     {
-        if (!IsEnabled || (OnlyValuables && !isValuable))
+        return Evaluate(
+            isInCart,
+            isValuable,
+            isEnemy: false,
+            itemName: string.Empty,
+            currentScaleMultiplier,
+            deltaTimeSeconds);
+    }
+
+    public ShrinkCartEvaluation Evaluate(
+        bool isInCart,
+        bool isValuable,
+        bool isEnemy,
+        string? itemName,
+        float currentScaleMultiplier,
+        float deltaTimeSeconds)
+    {
+        if (!IsEnabled || (OnlyValuables && !isValuable) || ShouldExcludeFromScaling(isEnemy, itemName))
         {
             return new ShrinkCartEvaluation(1f, shouldAdjustMass: false, massMultiplier: 1f);
         }
@@ -85,5 +102,21 @@ public sealed class ShrinkCartPolicy
     private static float ClampPositive(float value, float fallback)
     {
         return value > 0 && !float.IsNaN(value) && !float.IsInfinity(value) ? value : fallback;
+    }
+
+    private static bool ShouldExcludeFromScaling(bool isEnemy, string? itemName)
+    {
+        if (isEnemy)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(itemName))
+        {
+            return false;
+        }
+
+        return itemName!.IndexOf("C.A.R.T. Cannon", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            itemName.IndexOf("C.A.R.T. Laser", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }

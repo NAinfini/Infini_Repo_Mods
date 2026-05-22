@@ -21,11 +21,9 @@ public static class SuiteModuleCatalog
         ModuleDescriptor.Create(SuiteModuleId.SafeZoneProtection, "Safe Zone Protection", "Protects players and valuables in configured safe zones."),
         ModuleDescriptor.Create(SuiteModuleId.TeamStatusHud, "Team Status HUD", "Shows compact team status and debug information."),
         ModuleDescriptor.Create(SuiteModuleId.SpectatorTools, "Spectator Tools", "Improves spectator camera and status information."),
-        ModuleDescriptor.Create(SuiteModuleId.PerformanceGuard, "Performance Guard", "Detects failed hooks and risky runtime behavior."),
         ModuleDescriptor.Create(SuiteModuleId.ExtractionControl, "Extraction Control", "Prevents accidental extraction with readiness checks."),
         ModuleDescriptor.Create(SuiteModuleId.ShopImprovements, "Shop Improvements", "Improves shop visibility and state sync."),
-        ModuleDescriptor.Create(SuiteModuleId.FlashlightQol, "Flashlight QoL", "Adds configurable flashlight behavior."),
-        ModuleDescriptor.Create(SuiteModuleId.DeathChat, "Death Chat", "Diagnostic package for verified dead-player communication work.")
+        ModuleDescriptor.Create(SuiteModuleId.FlashlightQol, "Flashlight QoL", "Adds configurable flashlight behavior.")
     };
 
     public static IReadOnlyList<ModuleDescriptor> All => Modules;

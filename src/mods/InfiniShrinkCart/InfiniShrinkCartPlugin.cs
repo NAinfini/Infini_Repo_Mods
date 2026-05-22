@@ -28,6 +28,7 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
     private static ConfigEntry<float>? _scaleWide;
     private static ConfigEntry<float>? _scaleTall;
     private static ConfigEntry<float>? _scaleVeryTall;
+    private static ConfigEntry<float>? _scaleValuableBox;
     private static ConfigEntry<float>? _scaleFallback;
     private static ConfigEntry<float>? _scaleSpeedPerSecond;
     private static ConfigEntry<float>? _cartMassMultiplier;
@@ -90,6 +91,7 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
         _scaleWide = Config.Bind("InfiniShrinkCart", "ScaleWide", 0.25f, new ConfigDescription("Scale multiplier for Wide valuables.", new AcceptableValueRange<float>(0.1f, 1f)));
         _scaleTall = Config.Bind("InfiniShrinkCart", "ScaleTall", 0.20f, new ConfigDescription("Scale multiplier for Tall valuables.", new AcceptableValueRange<float>(0.1f, 1f)));
         _scaleVeryTall = Config.Bind("InfiniShrinkCart", "ScaleVeryTall", 0.15f, new ConfigDescription("Scale multiplier for Very Tall valuables.", new AcceptableValueRange<float>(0.1f, 1f)));
+        _scaleValuableBox = Config.Bind("InfiniShrinkCart", "ScaleValuableBox", 0.40f, new ConfigDescription("Scale multiplier for cosmetic/token boxes. Set to 1 to disable shrinking.", new AcceptableValueRange<float>(0.1f, 1f)));
         _scaleFallback = Config.Bind("InfiniShrinkCart", "ScaleFallback", 0.60f, new ConfigDescription("Scale multiplier for uncategorized items.", new AcceptableValueRange<float>(0.1f, 1f)));
         _scaleSpeedPerSecond = Config.Bind("InfiniShrinkCart", "ScaleSpeedPerSecond", 0.45f, new ConfigDescription("How quickly objects shrink or restore.", new AcceptableValueRange<float>(0.1f, 20f)));
         _cartMassMultiplier = Config.Bind("InfiniShrinkCart", "CartMassMultiplier", 1f, new ConfigDescription("Mass multiplier for all items while in C.A.R.T. (< 1 = lighter cart, easier to push).", new AcceptableValueRange<float>(0.1f, 3f)));
@@ -105,6 +107,7 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
         Log.Config("ScaleWide", _scaleWide.Value);
         Log.Config("ScaleTall", _scaleTall.Value);
         Log.Config("ScaleVeryTall", _scaleVeryTall.Value);
+        Log.Config("ScaleValuableBox", _scaleValuableBox.Value);
         Log.Config("ScaleFallback", _scaleFallback.Value);
         Log.Config("ScaleSpeedPerSecond", _scaleSpeedPerSecond.Value);
         Log.Config("CartMassMultiplier", _cartMassMultiplier.Value);
@@ -135,8 +138,25 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
                itemName.IndexOf("C.A.R.T. Laser", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
+    private static bool IsValuableBox(PhysGrabObject physGrabObject)
+    {
+        if (physGrabObject == null) return false;
+        if (physGrabObject.GetComponent<CosmeticWorldObject>() != null
+            || physGrabObject.GetComponentInParent<CosmeticWorldObject>() != null
+            || physGrabObject.GetComponentInChildren<CosmeticWorldObject>(true) != null)
+            return true;
+        if (physGrabObject.GetComponent<ItemValuableBox>() != null
+            || physGrabObject.GetComponentInParent<ItemValuableBox>() != null
+            || physGrabObject.GetComponentInChildren<ItemValuableBox>(true) != null)
+            return true;
+        return false;
+    }
+
     private static float GetScaleForCategory(PhysGrabObject physGrabObject)
     {
+        if (IsValuableBox(physGrabObject))
+            return _scaleValuableBox?.Value ?? 0.40f;
+
         var itemName = CleanPrefabName(physGrabObject.name);
 
         try
@@ -191,7 +211,7 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
         var massMult = _cartMassMultiplier?.Value ?? 1f;
         var shouldAdjustMass = enabled && isInCart && Math.Abs(massMult - 1f) > float.Epsilon;
 
-        if (!enabled || !isValuable || ShouldExcludeFromScaling(isEnemy, itemName))
+        if (!enabled || (!isValuable && !IsValuableBox(physGrabObject)) || ShouldExcludeFromScaling(isEnemy, itemName))
         {
             return (1f, shouldAdjustMass, shouldAdjustMass ? massMult : 1f);
         }
@@ -234,6 +254,7 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
     internal static bool ShouldAllowValueLoss(PhysGrabObjectImpactDetector impactDetector)
     {
         if (impactDetector is null || !ShouldBlockValueLoss(impactDetector.inCart, impactDetector.isValuable)) return true;
+        if (!IsHostOrSingleplayer()) return true;
 
         Log.InfoOnce("guard-block", "Blocked valuable value loss while item was inside C.A.R.T.");
 
@@ -243,6 +264,7 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
     internal static bool ShouldAllowBreakRpc(PhysGrabObjectImpactDetector impactDetector)
     {
         if (impactDetector is null || !ShouldBlockValueLoss(impactDetector.inCart, impactDetector.isValuable)) return true;
+        if (!IsHostOrSingleplayer()) return true;
 
         Log.InfoOnce("guard-block-rpc", "Blocked BreakRPC value loss while item was inside C.A.R.T.");
 
@@ -253,6 +275,7 @@ public sealed class InfiniShrinkCartPlugin : BaseUnityPlugin
     {
         if (valuable is null || _enabled?.Value != true || _cartGuard?.Value != true) return true;
         if (ValuableImpactRef is null || DollarValueCurrentRef is null) return true;
+        if (!IsHostOrSingleplayer()) return true;
 
         var impact = ValuableImpactRef(valuable);
         if (impact is null || !impact.inCart || !impact.isValuable) return true;

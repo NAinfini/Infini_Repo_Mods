@@ -31,11 +31,11 @@ public sealed class InfiniHealthRegenPlugin : BaseUnityPlugin
     private static readonly AccessTools.FieldRef<PlayerHealth, int>? MaxHealthRef =
         SafeAccessTools.SafeFieldRef<PlayerHealth, int>("maxHealth");
 
-    private static readonly AccessTools.FieldRef<PlayerHealth, PlayerAvatar>? AvatarRef =
+    private static readonly AccessTools.FieldRef<PlayerHealth, PlayerAvatar>? PlayerAvatarRef =
         SafeAccessTools.SafeFieldRef<PlayerHealth, PlayerAvatar>("playerAvatar");
 
-    private static readonly AccessTools.FieldRef<PlayerAvatar, bool>? IsLocalRef =
-        SafeAccessTools.SafeFieldRef<PlayerAvatar, bool>("isLocal");
+    private static readonly AccessTools.FieldRef<PlayerAvatar, bool>? DeadSetRef =
+        SafeAccessTools.SafeFieldRef<PlayerAvatar, bool>("deadSet");
 
     private void Awake()
     {
@@ -51,7 +51,7 @@ public sealed class InfiniHealthRegenPlugin : BaseUnityPlugin
         Log.Config("HealPerSecond", _healPerSecond.Value);
         Log.Config("DelayAfterDamage", _delayAfterDamage.Value);
 
-        if (HealthRef == null || MaxHealthRef == null || AvatarRef == null || IsLocalRef == null)
+        if (HealthRef == null || MaxHealthRef == null)
         {
             Log.Error("One or more field references failed to resolve — mod will not function");
             return;
@@ -69,11 +69,20 @@ public sealed class InfiniHealthRegenPlugin : BaseUnityPlugin
             Log.DebugOnce("tick_disabled", "Tick skipped — mod disabled");
             return;
         }
-        if (HealthRef == null || MaxHealthRef == null || AvatarRef == null || IsLocalRef == null) return;
+        if (!GameState.IsInLevel() && !GameState.IsInArena() && !GameState.IsInShop())
+        {
+            Log.DebugOnce("tick_wrong_scene", "Tick skipped — not in level/arena/shop");
+            return;
+        }
+        if (HealthRef == null || MaxHealthRef == null) return;
 
-        var avatar = AvatarRef(playerHealth);
-        if (avatar == null) return;
-        if (PhotonNetwork.InRoom && !IsLocalRef(avatar)) return;
+        if (!IsLocalPlayer(playerHealth)) return;
+
+        if (DeadSetRef != null && PlayerAvatarRef != null)
+        {
+            var avatar = PlayerAvatarRef(playerHealth);
+            if (avatar != null && DeadSetRef(avatar)) return;
+        }
 
         var state = States.GetOrCreateValue(playerHealth);
         var health = HealthRef(playerHealth);
@@ -81,13 +90,13 @@ public sealed class InfiniHealthRegenPlugin : BaseUnityPlugin
 
         var clampedDt = Math.Min(dt, 0.25f);
 
-        if (health < state.LastHealth)
+        if (health < state.LastHealth && state.LastHealth >= 0)
         {
             state.TimeSinceDamage = 0f;
             state.FractionalHeal = 0f;
             Log.Debug($"Damage detected: health {state.LastHealth} -> {health}");
         }
-        else
+        else if (state.LastHealth >= 0)
         {
             state.TimeSinceDamage += clampedDt;
         }
@@ -102,14 +111,25 @@ public sealed class InfiniHealthRegenPlugin : BaseUnityPlugin
         if (wholeHeal <= 0) return;
 
         var capped = Math.Min(wholeHeal, maxHealth - health);
-        state.FractionalHeal -= wholeHeal;
-        HealthRef!(playerHealth) = health + capped;
-        state.LastHealth = health + capped;
+        state.FractionalHeal -= capped;
+        var newHealth = health + capped;
+
+        HealthRef!(playerHealth) = newHealth;
+        state.LastHealth = newHealth;
+    }
+
+    private static bool IsLocalPlayer(PlayerHealth playerHealth)
+    {
+        if (PlayerAvatarRef == null) return true;
+        var avatar = PlayerAvatarRef(playerHealth);
+        if (avatar == null) return true;
+        var pv = avatar.GetComponentInParent<PhotonView>() ?? avatar.GetComponent<PhotonView>();
+        return pv == null || pv.IsMine;
     }
 
     private sealed class RegenState
     {
-        public int LastHealth = int.MaxValue;
+        public int LastHealth = -1;
         public float TimeSinceDamage;
         public float FractionalHeal;
     }

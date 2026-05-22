@@ -15,9 +15,7 @@ public enum SuiteModuleId
     SafeZoneProtection = 11,
     TeamStatusHud = 12,
     SpectatorTools = 13,
-    PerformanceGuard = 14,
     ExtractionControl = 15,
     ShopImprovements = 16,
-    FlashlightQol = 18,
-    DeathChat = 19
+    FlashlightQol = 18
 }

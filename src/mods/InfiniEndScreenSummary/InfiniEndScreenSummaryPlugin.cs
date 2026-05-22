@@ -51,6 +51,8 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
         SafeAccessTools.SafeFieldRef<PlayerAvatar, string>("playerName");
     private static readonly AccessTools.FieldRef<PlayerAvatar, string>? SteamIdRef =
         SafeAccessTools.SafeFieldRef<PlayerAvatar, string>("steamID");
+    private static readonly AccessTools.FieldRef<HurtCollider, PlayerAvatar>? HurtColliderPlayerRef =
+        SafeAccessTools.SafeFieldRef<HurtCollider, PlayerAvatar>("playerCausingHurt");
 
     private static ConfigEntry<bool>? _enabled;
     private static ConfigEntry<bool>? _showModal;
@@ -62,32 +64,50 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
     private static readonly HashSet<int> RecordedValuables = new();
     private static readonly HashSet<int> DestroyedValuables = new();
     private static readonly Dictionary<int, int> ValuableValues = new();
+    private static readonly Dictionary<int, int> ValuableOriginalValues = new();
+    private static readonly Dictionary<int, string> GrabberNameCache = new();
+    private static readonly Dictionary<int, Dictionary<string, float>> ValuableGrabWeightCache = new();
+    private static bool _wasInLevel;
+
+    // Tracks the player who is currently dealing enemy damage via HurtCollider.
+    // Set by HurtColliderEnemyHurtPatch prefix, consumed by EnemyHealth.Hurt/Death prefixes.
+    internal static string? PendingHurtColliderPlayer;
 
     private static Summary? _lastSummary;
     private static Summary? _pendingSummary;
     private static bool _modalVisible;
     private static float _modalHideAt;
+    private static bool _waitingForShop;
+    private static float _showInShopAt;
 
-    // Standalone overlay canvas (survives scene loads)
-    private static GameObject? _canvasRoot;
-    private static GameObject? _panelRoot;
-    private static TMP_FontAsset? _cachedFont;
-    // Tile value texts
-    private static TextMeshProUGUI? _tileTimeValue;
-    private static TextMeshProUGUI? _tileExtractedValue;
-    private static TextMeshProUGUI? _tileLostValue;
-    private static TextMeshProUGUI? _tileKillsValue;
-    private static TextMeshProUGUI? _tilePlayersValue;
-    // Player row texts
-    private static readonly List<TextMeshProUGUI[]> _playerRows = new();
-    private static GameObject? _rowContainer;
+    private static InfiniHud.HudPanel? _panel;
+    private static InfiniHud.HudTile? _tileTime;
+    private static InfiniHud.HudTile? _tileExtracted;
+    private static InfiniHud.HudTile? _tileLost;
+    private static InfiniHud.HudTile? _tileKills;
+    private static InfiniHud.HudTile? _tilePlayers;
+    private static readonly List<GameObject> _cardObjects = new();
+    private static GameObject? _cardContainer;
+    private static float _lastPanelH;
+
+    private static readonly Color BgColor = new(0.04f, 0.045f, 0.055f, 0.96f);
+    private static readonly Color AccentGold = new(1f, 0.78f, 0.32f, 1f);
+    private static readonly Color AccentCyan = new(0.36f, 0.80f, 1f, 1f);
+    private static readonly Color AccentRed = new(1f, 0.35f, 0.30f, 1f);
+    private static readonly Color AccentGreen = new(0.40f, 0.92f, 0.55f, 1f);
+    private static readonly Color LabelColor = new(0.48f, 0.54f, 0.60f);
+    private static readonly Color CardBg = new(0.07f, 0.075f, 0.085f, 0.98f);
+    private static readonly Color StatValue = new(0.92f, 0.94f, 0.96f);
+    private static readonly Color DividerColor = new(0.14f, 0.16f, 0.18f, 0.7f);
+    private static readonly Color BarBg = new(0.09f, 0.10f, 0.11f, 0.95f);
+    private static readonly Color BarFill = new(0.40f, 0.92f, 0.55f, 0.6f);
 
     private void Awake()
     {
         Log = InfiniCorePlugin.CreateLog(PluginName);
         _enabled = Config.Bind("EndScreenSummary", "Enabled", true, "Track end-of-level summary stats.");
         Log.Config("Enabled", _enabled.Value);
-        _showModal = Config.Bind("EndScreenSummary", "ShowModal", true, "Show summary overlay when a level ends.");
+        _showModal = Config.Bind("EndScreenSummary", "ShowModal", true, "Show summary overlay in the shop after a level.");
         Log.Config("ShowModal", _showModal.Value);
         _modalAutoHide = Config.Bind("EndScreenSummary", "ModalAutoHideSeconds", 0f,
             new ConfigDescription("Seconds before auto-hide (0 = manual close).", new AcceptableValueRange<float>(0f, 120f)));
@@ -104,45 +124,118 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
     private static void UpdateTick()
     {
         if (_enabled?.Value != true) return;
-        if (_pendingSummary != null)
+
+        if (_waitingForShop && _pendingSummary != null)
         {
-            ShowModal(_pendingSummary);
-            _pendingSummary = null;
+            bool inShop;
+            try { inShop = SemiFunc.RunIsShop(); }
+            catch { inShop = false; }
+
+            if (inShop)
+            {
+                _waitingForShop = false;
+                _showInShopAt = Time.time + 1.0f;
+                Log.Info("Arrived in shop, showing summary in 1s");
+            }
         }
+
+        if (_pendingSummary != null && _showInShopAt > 0 && Time.time >= _showInShopAt)
+        {
+            Log.Info("Displaying summary modal now");
+            if (_showModal?.Value == true)
+                ShowModal(_pendingSummary);
+            _pendingSummary = null;
+            _showInShopAt = 0;
+        }
+
         if (_reopenKey?.Value.IsDown() == true && _lastSummary != null)
-            ShowModal(_lastSummary);
+        {
+            if (_modalVisible)
+                HideModal();
+            else
+                ShowModal(_lastSummary);
+        }
         if (_modalVisible && _modalHideAt > 0 && Time.time >= _modalHideAt)
             HideModal();
-        if (_modalVisible && _reopenKey?.Value.IsDown() == false && Input.GetKeyDown(KeyCode.Escape))
+        if (_modalVisible && Input.GetKeyDown(KeyCode.Escape))
             HideModal();
+    }
+
+    internal static void OnLevelChanging(bool completedLevel, bool levelFailed)
+    {
+        if (_enabled?.Value != true) return;
+        Log.Info($"OnLevelChanging: completed={completedLevel} failed={levelFailed} wasInLevel={_wasInLevel}");
+
+        if ((completedLevel || levelFailed) && _wasInLevel)
+        {
+            var summary = Stats.Build(Time.time - _levelStartTime);
+            _lastSummary = summary;
+            _pendingSummary = summary;
+            _waitingForShop = true;
+            _showInShopAt = 0;
+            Log.Info(FormatPlainText(summary).TrimEnd());
+            Log.Info($"Level summary: players={summary.Players.Count} elapsed={FormatTime(summary.ElapsedSeconds)}");
+        }
     }
 
     internal static void ResetLevel()
     {
-        if (_enabled?.Value != true)
+        if (_enabled?.Value != true) return;
+
+        bool enteringLevel;
+        try
         {
-            Log.DebugOnce("ResetLevel.disabled", "ResetLevel skipped: mod disabled");
-            return;
+            enteringLevel = SemiFunc.RunIsLevel() || SemiFunc.RunIsArena();
         }
+        catch
+        {
+            enteringLevel = false;
+        }
+
+        Log.Info($"ResetLevel: enteringLevel={enteringLevel} (RunIsLevel or RunIsArena)");
+        _wasInLevel = enteringLevel;
+        if (!enteringLevel) return;
+
         Stats.Reset();
         _levelStartTime = Time.time;
         _lastDamagePlayer = null;
+        PendingHurtColliderPlayer = null;
         RecordedValuables.Clear();
         DestroyedValuables.Clear();
         ValuableValues.Clear();
+        ValuableOriginalValues.Clear();
+        GrabberNameCache.Clear();
+        ValuableGrabWeightCache.Clear();
         Log.Info("Level state reset");
+    }
+
+    /// <summary>
+    /// Resolves the player who dealt damage to an enemy. Checks multiple sources:
+    /// 1. PendingHurtColliderPlayer (set by HurtCollider.EnemyHurt patch — melee/weapon/trap damage)
+    /// 2. onObjectHurtPlayer field on EnemyHealth (set by physics impact system — thrown objects)
+    /// 3. _lastDamagePlayer fallback (last known attacker)
+    /// </summary>
+    private static string ResolveEnemyAttacker(EnemyHealth enemy)
+    {
+        if (PendingHurtColliderPlayer != null && PendingHurtColliderPlayer != "Unattributed")
+            return PendingHurtColliderPlayer;
+
+        if (EnemyHurtPlayerRef != null)
+        {
+            var objectHurtPlayer = GetPlayerId(EnemyHurtPlayerRef(enemy));
+            if (objectHurtPlayer != "Unattributed")
+                return objectHurtPlayer;
+        }
+
+        return _lastDamagePlayer ?? "Unattributed";
     }
 
     internal static void RecordEnemyDamage(EnemyHealth enemy, int damage)
     {
-        if (_enabled?.Value != true || enemy == null)
-        {
-            Log.DebugOnce("RecordEnemyDamage.disabled", "RecordEnemyDamage skipped: mod disabled or null enemy");
-            return;
-        }
-        if (EnemyHurtPlayerRef == null || EnemyHealthCurrentRef == null) return;
-        var playerId = GetPlayerId(EnemyHurtPlayerRef(enemy));
-        if (playerId == "unknown") return;
+        if (_enabled?.Value != true || enemy == null) return;
+        if (EnemyHealthCurrentRef == null) return;
+        var playerId = ResolveEnemyAttacker(enemy);
+        if (playerId == "Unattributed") return;
         var actual = Mathf.Min(Mathf.Max(0, damage), Mathf.Max(0, EnemyHealthCurrentRef(enemy)));
         Stats.AddEnemyDamage(playerId, actual);
         _lastDamagePlayer = playerId;
@@ -151,29 +244,28 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
 
     internal static void RecordEnemyDeath(EnemyHealth enemy)
     {
-        if (_enabled?.Value != true || enemy == null)
-        {
-            Log.DebugOnce("RecordEnemyDeath.disabled", "RecordEnemyDeath skipped: mod disabled or null enemy");
-            return;
-        }
-        if (EnemyDeadRef == null || EnemyHurtPlayerRef == null) return;
+        if (_enabled?.Value != true || enemy == null) return;
+        if (EnemyDeadRef == null) return;
         if (EnemyDeadRef(enemy)) return;
-        var playerId = GetPlayerId(EnemyHurtPlayerRef(enemy));
-        if (playerId == "unknown") playerId = _lastDamagePlayer ?? "unknown";
-        if (playerId != "unknown")
+        var playerId = ResolveEnemyAttacker(enemy);
+        if (playerId != "Unattributed")
         {
             Stats.AddKill(playerId);
             Log.Info($"Enemy killed: player={playerId}");
         }
     }
 
+    internal static void SetPendingHurtColliderPlayer(HurtCollider hurtCollider)
+    {
+        if (_enabled?.Value != true || hurtCollider == null) return;
+        if (HurtColliderPlayerRef == null) return;
+        var avatar = HurtColliderPlayerRef(hurtCollider);
+        PendingHurtColliderPlayer = GetPlayerId(avatar);
+    }
+
     internal static void RecordPlayerDamage(PlayerHealth health, int damage)
     {
-        if (_enabled?.Value != true || health == null)
-        {
-            Log.DebugOnce("RecordPlayerDamage.disabled", "RecordPlayerDamage skipped: mod disabled or null health");
-            return;
-        }
+        if (_enabled?.Value != true || health == null) return;
         if (PlayerAvatarRef == null) return;
         var playerId = GetPlayerId(PlayerAvatarRef(health));
         Stats.AddDamageTaken(playerId, damage);
@@ -182,11 +274,7 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
 
     internal static void RecordPlayerDeath(PlayerAvatar avatar)
     {
-        if (_enabled?.Value != true)
-        {
-            Log.DebugOnce("RecordPlayerDeath.disabled", "RecordPlayerDeath skipped: mod disabled");
-            return;
-        }
+        if (_enabled?.Value != true) return;
         var playerId = GetPlayerId(avatar);
         Stats.AddDeath(playerId);
         Log.Info($"Player died: player={playerId}");
@@ -194,166 +282,365 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
 
     internal static void RecordValueLost(PhysGrabObjectImpactDetector detector, float valueLost)
     {
-        if (_enabled?.Value != true || detector == null || !detector.isValuable)
-        {
-            Log.DebugOnce("RecordValueLost.disabled", "RecordValueLost skipped: mod disabled, null detector, or not valuable");
-            return;
-        }
-        if (ImpactPhysGrabRef == null || LastPlayerGrabbingRef == null) return;
+        if (_enabled?.Value != true || detector == null || !detector.isValuable) return;
+        if (ImpactPhysGrabRef == null) return;
         var grab = ImpactPhysGrabRef(detector);
-        var playerId = GetPlayerId(grab == null ? null : LastPlayerGrabbingRef(grab));
-        if (grab != null) DestroyedValuables.Add(grab.GetInstanceID());
-        var lost = Mathf.RoundToInt(valueLost);
-        Stats.AddValueLost(playerId, lost);
-        Log.Debug($"Value lost (break): player={playerId} valueLost={lost}");
+        GetGrabberPlayerId(grab);
     }
 
     internal static void RecordDestroyedValuable(PhysGrabObject obj)
     {
-        if (_enabled?.Value != true || obj == null)
-        {
-            Log.DebugOnce("RecordDestroyedValuable.disabled", "RecordDestroyedValuable skipped: mod disabled or null obj");
-            return;
-        }
-        var id = obj.GetInstanceID();
-        if (!ValuableValues.TryGetValue(id, out var value) || value <= 0) return;
+        if (_enabled?.Value != true || obj == null) return;
+        var valuable = obj.GetComponent<ValuableObject>();
+        if (valuable == null) return;
+        var id = valuable.GetInstanceID();
+        if (RecordedValuables.Contains(id)) return;
         if (!DestroyedValuables.Add(id)) return;
-        var playerId = GetPlayerId(LastPlayerGrabbingRef == null ? null : LastPlayerGrabbingRef(obj));
-        Stats.AddValueLost(playerId, value);
-        Log.Debug($"Valuable destroyed: player={playerId} value={value}");
+        if (!ValuableOriginalValues.TryGetValue(id, out var originalValue) || originalValue <= 0) return;
+        var playerId = GetGrabberPlayerId(obj);
+        Stats.AddValueLost(playerId, originalValue);
+        Log.Debug($"Valuable destroyed: player={playerId} originalValue={originalValue}");
     }
 
     internal static void TrackValuable(ValuableObject valuable)
     {
-        if (_enabled?.Value != true || valuable == null)
-        {
-            Log.DebugOnce("TrackValuable.disabled", "TrackValuable skipped: mod disabled or null valuable");
-            return;
-        }
+        if (_enabled?.Value != true || valuable == null) return;
         if (DollarValueCurrentRef == null) return;
         var value = Mathf.RoundToInt(DollarValueCurrentRef(valuable));
-        ValuableValues[valuable.GetInstanceID()] = value;
-        Log.Debug($"Valuable tracked: id={valuable.GetInstanceID()} value={value}");
+        var id = valuable.GetInstanceID();
+        if (!ValuableOriginalValues.ContainsKey(id))
+            ValuableOriginalValues[id] = value;
+        ValuableValues[id] = value;
+
+        SnapshotGrabWeights(valuable, id);
+
+        Log.Debug($"Valuable tracked: id={id} value={value}");
+    }
+
+    private static void SnapshotGrabWeights(ValuableObject valuable, int id)
+    {
+        if (PlayerGrabbedTimeRef == null || GrabberAvatarRef == null) return;
+        try
+        {
+            var snapDict = new Dictionary<string, float>(StringComparer.Ordinal);
+
+            void MergeGrabberDict(Dictionary<PhysGrabber, float>? dict)
+            {
+                if (dict == null) return;
+                foreach (var pair in dict)
+                {
+                    if (pair.Key == null) continue;
+                    var avatar = GrabberAvatarRef!(pair.Key);
+                    var playerId = GetPlayerId(avatar);
+                    if (playerId == "Unattributed") continue;
+                    GrabberNameCache[pair.Key.GetInstanceID()] = playerId;
+                    if (snapDict.TryGetValue(playerId, out var existing))
+                        snapDict[playerId] = Math.Max(existing, pair.Value);
+                    else
+                        snapDict[playerId] = pair.Value;
+                }
+            }
+
+            MergeGrabberDict(PlayerGrabbedTimeRef(valuable));
+
+            if (CartSnapshotsRef != null)
+            {
+                var cartSnapshots = CartSnapshotsRef(valuable);
+                if (cartSnapshots != null)
+                {
+                    foreach (var entry in cartSnapshots)
+                    {
+                        MergeGrabberDict(entry.Value);
+                    }
+                }
+            }
+
+            if (snapDict.Count > 0)
+                ValuableGrabWeightCache[id] = snapDict;
+        }
+        catch (Exception ex)
+        {
+            Log.Debug($"SnapshotGrabWeights failed for id={id}: {ex.Message}");
+        }
     }
 
     internal static void RecordValuableExtracted(ValuableObject valuable)
     {
-        if (_enabled?.Value != true || valuable == null)
-        {
-            Log.DebugOnce("RecordValuableExtracted.disabled", "RecordValuableExtracted skipped: mod disabled or null valuable");
-            return;
-        }
+        if (_enabled?.Value != true || valuable == null) return;
         if (DollarValueCurrentRef == null || PlayerGrabbedTimeRef == null) return;
         var id = valuable.GetInstanceID();
         if (!RecordedValuables.Add(id)) return;
         var value = Mathf.RoundToInt(DollarValueCurrentRef(valuable));
-        var weights = GetValuableWeights(valuable);
-        foreach (var share in AllocateByWeights(weights, value))
+        var weights = GetValuableWeights(valuable).ToList();
+        var shares = AllocateByWeights(weights, value);
+        foreach (var share in shares)
         {
             Stats.AddValueExtracted(share.Key, share.Value);
             Log.Info($"Value extracted: player={share.Key} share={share.Value} totalValue={value}");
         }
-    }
 
-    internal static void LogSummary()
-    {
-        if (_enabled?.Value != true) return;
-        var summary = Stats.Build(Time.time - _levelStartTime);
-        _lastSummary = summary;
-        _pendingSummary = summary;
-        var text = FormatPlainText(summary).TrimEnd();
-        Log.Info(text);
-        Log.Info($"Level summary: players={summary.Players.Count} elapsed={FormatTime(summary.ElapsedSeconds)}");
-    }
-
-    internal static bool ShouldLogSummary(bool completed, bool failed)
-    {
-        if (!completed && !failed) return false;
-        try
+        if (ValuableOriginalValues.TryGetValue(id, out var originalValue))
         {
-            return SemiFunc.RunIsLobby() || SemiFunc.RunIsShop() || SemiFunc.RunIsLevel() || SemiFunc.RunIsArena();
-        }
-        catch
-        {
-            return false;
+            var damageLost = originalValue - value;
+            if (damageLost > 0)
+            {
+                var lostShares = AllocateByWeights(weights, damageLost);
+                foreach (var share in lostShares)
+                {
+                    Stats.AddValueLost(share.Key, share.Value);
+                    Log.Info($"Value lost (damage): player={share.Key} share={share.Value} original={originalValue} extracted={value}");
+                }
+            }
         }
     }
 
     private static void HideModal()
     {
         _modalVisible = false;
-        if (_panelRoot != null) _panelRoot.SetActive(false);
+        _panel?.SetVisible(false);
     }
 
     private static void ShowModal(Summary summary)
     {
-        if (_showModal?.Value != true) return;
         _lastSummary = summary;
         _modalVisible = true;
         var autoHide = Mathf.Max(0, _modalAutoHide?.Value ?? 0);
         _modalHideAt = autoHide <= 0 ? 0 : Time.time + autoHide;
 
-        EnsureCanvas();
-        if (_panelRoot == null) return;
+        RebuildPanel(summary.Players.Count);
+        if (_panel == null) return;
 
-        if (_tileTimeValue != null) _tileTimeValue.text = FormatTime(summary.ElapsedSeconds);
-        if (_tileExtractedValue != null) _tileExtractedValue.text = FormatCurrency(summary.Players.Sum(p => Math.Max(0, p.ValueExtracted)));
-        if (_tileLostValue != null) _tileLostValue.text = FormatCurrency(summary.Players.Sum(p => Math.Max(0, p.ValueLost)));
-        if (_tileKillsValue != null) _tileKillsValue.text = summary.Players.Sum(p => Math.Max(0, p.Kills)).ToString(CultureInfo.InvariantCulture);
-        if (_tilePlayersValue != null) _tilePlayersValue.text = summary.Players.Count.ToString(CultureInfo.InvariantCulture);
+        var realPlayers = summary.Players.Where(p => p.Id != "Unattributed").ToList();
+        _tileTime?.SetValue(FormatTime(summary.ElapsedSeconds));
+        _tileExtracted?.SetValue(FormatCurrency(realPlayers.Sum(p => Math.Max(0, p.ValueExtracted))));
+        _tileLost?.SetValue(FormatCurrency(realPlayers.Sum(p => Math.Max(0, p.ValueLost))));
+        _tileKills?.SetValue(realPlayers.Sum(p => Math.Max(0, p.Kills)).ToString(CultureInfo.InvariantCulture));
+        _tilePlayers?.SetValue(realPlayers.Count.ToString(CultureInfo.InvariantCulture));
 
-        PopulatePlayerRows(summary);
-        _panelRoot.SetActive(true);
+        PopulatePlayerCards(summary);
+        _panel.SetVisible(true);
     }
 
-    private static TMP_FontAsset? FindGameFont()
+    private static int _lastPlayerCount;
+
+    private static void RebuildPanel(int playerCount)
     {
-        if (_cachedFont != null) return _cachedFont;
-        try
-        {
-            foreach (var canvas in UnityEngine.Object.FindObjectsOfType<Canvas>())
-            {
-                if (canvas.name != "Game Hud") continue;
-                var taxHaul = canvas.transform.Find("Tax Haul");
-                if (taxHaul == null) continue;
-                var tmp = taxHaul.GetComponentInChildren<TextMeshProUGUI>();
-                if (tmp != null)
-                {
-                    _cachedFont = tmp.font;
-                    return _cachedFont;
-                }
-            }
-            var anyTmp = UnityEngine.Object.FindObjectOfType<TextMeshProUGUI>();
-            if (anyTmp != null) _cachedFont = anyTmp.font;
-        }
-        catch (Exception ex)
-        {
-            Log.Error("FindGameFont failed", ex);
-        }
-        return _cachedFont;
+        if (_panel != null && _panel.Root != null && _lastPlayerCount == playerCount) return;
+
+        if (_panel?.Root != null)
+            UnityEngine.Object.Destroy(_panel.Root);
+        _panel = null;
+        _cardContainer = null;
+        _lastPlayerCount = playerCount;
+
+        const float panelW = 640f;
+        const float headerH = 82f;
+        const float tableHeaderH = 18f;
+        const float rowH = 28f;
+        const float rowGap = 2f;
+        const float footerH = 22f;
+        const float padding = 20f;
+
+        int rowCount = Math.Max(1, playerCount);
+        float tableH = tableHeaderH + rowCount * (rowH + rowGap);
+        float panelH = headerH + tableH + footerH + padding;
+        _lastPanelH = panelH;
+
+        _panel = InfiniHud.CreatePanelWithBackground(
+            "EndSummary", HudAnchor.Center,
+            new Vector2(panelW, panelH), Vector2.zero,
+            BgColor, AccentGold, HudAccentEdge.Top, 2f);
+        if (_panel == null) return;
+
+        float titleY = panelH / 2f - 18f;
+        InfiniHud.CreateText(_panel, "Title", "RUN REPORT", 18, AccentGold,
+            TextAlignmentOptions.Left, new Vector2(160f, 22f), new Vector2(-panelW / 2f + padding, titleY));
+
+        float statsY = panelH / 2f - 50f;
+        float statsStartX = -panelW / 2f + padding;
+        float statW = (panelW - padding * 2) / 5f;
+        _tileTime = CreateInlineStat(_panel, "Time", "TIME", "—", AccentCyan, statsStartX, statsY, statW);
+        _tileExtracted = CreateInlineStat(_panel, "Extracted", "EXTRACTED", "—", AccentGreen, statsStartX + statW, statsY, statW);
+        _tileLost = CreateInlineStat(_panel, "Lost", "LOST", "—", AccentRed, statsStartX + statW * 2, statsY, statW);
+        _tileKills = CreateInlineStat(_panel, "Kills", "KILLS", "—", AccentCyan, statsStartX + statW * 3, statsY, statW);
+        _tilePlayers = CreateInlineStat(_panel, "Crew", "CREW", "—", AccentGold, statsStartX + statW * 4, statsY, statW);
+
+        float divY = panelH / 2f - headerH;
+        InfiniHud.CreateImage(_panel, "HeaderDivider", DividerColor,
+            new Vector2(panelW - padding * 2, 1f), new Vector2(0f, divY));
+
+        _cardContainer = InfiniHud.CreateGroup(_panel, "Table",
+            new Vector2(panelW, panelH), Vector2.zero);
+
+        var reopenKeyName = _reopenKey?.Value.MainKey.ToString() ?? "F8";
+        InfiniHud.CreateText(_panel, "CloseHint", $"{reopenKeyName} toggle  |  ESC close", 9,
+            new Color(0.40f, 0.44f, 0.48f), TextAlignmentOptions.Center,
+            new Vector2(200f, 12f), new Vector2(0f, -panelH / 2f + 8f));
+
+        _panel.SetVisible(false);
+        Log.Debug($"EndSummary panel created (players={playerCount} h={panelH})");
     }
 
-    private static Sprite CreateColorSprite(Color color)
+    private static InfiniHud.HudTile CreateInlineStat(InfiniHud.HudPanel panel, string name, string label, string value, Color accentColor, float x, float y, float width)
     {
-        var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        tex.SetPixel(0, 0, color);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
+        return InfiniHud.CreateTile(panel, name, width - 4f, 32f,
+            new Vector2(x + (width - 4f) / 2f, y), accentColor, label,
+            new Color(0f, 0f, 0f, 0f), 9, 14);
     }
 
-    private static TextMeshProUGUI AddText(Transform parent, string name, string text, int fontSize, Color color,
-        TextAlignmentOptions alignment, Vector2 size, Vector2 position)
+    private static readonly float[] ColX = { 0f, 140f, 250f, 340f, 410f, 490f, 560f };
+    private static readonly float[] ColW = { 136f, 106f, 86f, 66f, 76f, 66f, 46f };
+    private static readonly string[] ColHeaders = { "PLAYER", "EXTRACTED", "LOST", "KILLS", "DAMAGE", "TAKEN", "DEATHS" };
+
+    private static void PopulatePlayerCards(Summary summary)
+    {
+        if (_cardContainer == null) return;
+
+        foreach (var card in _cardObjects)
+        {
+            if (card != null) UnityEngine.Object.Destroy(card);
+        }
+        _cardObjects.Clear();
+
+        var sorted = summary.Players
+            .OrderBy(p => p.Id == "Unattributed" ? 1 : 0)
+            .ThenByDescending(p => p.ValueExtracted)
+            .ThenBy(p => p.Id, StringComparer.Ordinal)
+            .ToList();
+
+        var totalExtracted = sorted.Where(p => p.Id != "Unattributed").Sum(p => Math.Max(0, p.ValueExtracted));
+
+        const float headerH = 82f;
+        const float padding = 20f;
+        const float tableHeaderH = 18f;
+        const float rowH = 28f;
+        const float rowGap = 2f;
+        const float panelW = 640f;
+        float tableLeft = -panelW / 2f + padding;
+        float tableW = panelW - padding * 2;
+        float tableTop = _lastPanelH / 2f - headerH - 4f;
+
+        float hdrY = tableTop - tableHeaderH / 2f;
+        for (int c = 0; c < ColHeaders.Length; c++)
+        {
+            var alignment = c == 0 ? TextAlignmentOptions.Left : TextAlignmentOptions.Right;
+            var hdrGo = CreateTableText(_cardContainer, $"Hdr{c}", ColHeaders[c], 8,
+                new Color(0.50f, 0.56f, 0.62f), alignment,
+                new Vector2(ColW[c], tableHeaderH),
+                new Vector2(tableLeft + ColX[c], hdrY));
+            _cardObjects.Add(hdrGo.gameObject);
+        }
+
+        var hdrDivGo = new GameObject("HdrDiv");
+        hdrDivGo.transform.SetParent(_cardContainer.transform, false);
+        var hdrDivRt = hdrDivGo.AddComponent<RectTransform>();
+        hdrDivRt.anchorMin = new Vector2(0.5f, 0.5f);
+        hdrDivRt.anchorMax = new Vector2(0.5f, 0.5f);
+        hdrDivRt.sizeDelta = new Vector2(tableW, 1f);
+        hdrDivRt.anchoredPosition = new Vector2(0f, tableTop - tableHeaderH);
+        var hdrDivImg = hdrDivGo.AddComponent<Image>();
+        hdrDivImg.sprite = CreateColorSprite(DividerColor);
+        hdrDivImg.color = Color.white;
+        hdrDivImg.raycastTarget = false;
+        _cardObjects.Add(hdrDivGo);
+
+        for (int i = 0; i < sorted.Count; i++)
+        {
+            var p = sorted[i];
+            float rowY = tableTop - tableHeaderH - 4f - i * (rowH + rowGap) - rowH / 2f;
+            float contribution = (totalExtracted > 0 && p.Id != "Unattributed")
+                ? (float)Math.Max(0, p.ValueExtracted) / totalExtracted : 0f;
+
+            var rowBgGo = new GameObject($"RowBg{i}");
+            rowBgGo.transform.SetParent(_cardContainer.transform, false);
+            var rowBgRt = rowBgGo.AddComponent<RectTransform>();
+            rowBgRt.anchorMin = new Vector2(0.5f, 0.5f);
+            rowBgRt.anchorMax = new Vector2(0.5f, 0.5f);
+            rowBgRt.sizeDelta = new Vector2(tableW, rowH);
+            rowBgRt.anchoredPosition = new Vector2(0f, rowY);
+            var rowBgImg = rowBgGo.AddComponent<Image>();
+            rowBgImg.sprite = CreateColorSprite(i % 2 == 0 ? CardBg : new Color(0.055f, 0.06f, 0.07f, 0.95f));
+            rowBgImg.color = Color.white;
+            rowBgImg.raycastTarget = false;
+            _cardObjects.Add(rowBgGo);
+
+            var isTopReal = i == 0 && p.Id != "Unattributed";
+
+            var barW = ColW[0] - 4f;
+            var barFillGo = new GameObject($"Bar{i}");
+            barFillGo.transform.SetParent(_cardContainer.transform, false);
+            var barFillRt = barFillGo.AddComponent<RectTransform>();
+            barFillRt.anchorMin = new Vector2(0.5f, 0.5f);
+            barFillRt.anchorMax = new Vector2(0.5f, 0.5f);
+            barFillRt.pivot = new Vector2(0f, 0.5f);
+            barFillRt.sizeDelta = new Vector2(barW * contribution, rowH);
+            barFillRt.anchoredPosition = new Vector2(tableLeft, rowY);
+            var barFillImg = barFillGo.AddComponent<Image>();
+            var barColor = isTopReal
+                ? new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.12f)
+                : new Color(AccentCyan.r, AccentCyan.g, AccentCyan.b, 0.08f);
+            barFillImg.sprite = CreateColorSprite(barColor);
+            barFillImg.color = Color.white;
+            barFillImg.raycastTarget = false;
+            _cardObjects.Add(barFillGo);
+
+            var nameColor = p.Id == "Unattributed" ? LabelColor : isTopReal ? AccentGold : Color.white;
+            var nameGo = CreateTableText(_cardContainer, $"Name{i}", p.Id, 11, nameColor,
+                TextAlignmentOptions.Left, new Vector2(ColW[0], rowH),
+                new Vector2(tableLeft + ColX[0], rowY));
+            _cardObjects.Add(nameGo.gameObject);
+
+            var extGo = CreateTableText(_cardContainer, $"Ext{i}", FormatCurrency(p.ValueExtracted), 11, AccentGreen,
+                TextAlignmentOptions.Right, new Vector2(ColW[1], rowH),
+                new Vector2(tableLeft + ColX[1], rowY));
+            _cardObjects.Add(extGo.gameObject);
+
+            var lostColor = p.ValueLost > 0 ? AccentRed : LabelColor;
+            var lostText = p.ValueLost > 0 ? $"-{FormatCurrency(p.ValueLost)}" : "—";
+            var lostGo = CreateTableText(_cardContainer, $"Lost{i}", lostText, 11, lostColor,
+                TextAlignmentOptions.Right, new Vector2(ColW[2], rowH),
+                new Vector2(tableLeft + ColX[2], rowY));
+            _cardObjects.Add(lostGo.gameObject);
+
+            var killsGo = CreateTableText(_cardContainer, $"Kills{i}", p.Kills.ToString(CultureInfo.InvariantCulture), 11, StatValue,
+                TextAlignmentOptions.Right, new Vector2(ColW[3], rowH),
+                new Vector2(tableLeft + ColX[3], rowY));
+            _cardObjects.Add(killsGo.gameObject);
+
+            var dmgGo = CreateTableText(_cardContainer, $"Dmg{i}", p.EnemyDamage.ToString(CultureInfo.InvariantCulture), 11, LabelColor,
+                TextAlignmentOptions.Right, new Vector2(ColW[4], rowH),
+                new Vector2(tableLeft + ColX[4], rowY));
+            _cardObjects.Add(dmgGo.gameObject);
+
+            var takenGo = CreateTableText(_cardContainer, $"Taken{i}", p.DamageTaken.ToString(CultureInfo.InvariantCulture), 11, LabelColor,
+                TextAlignmentOptions.Right, new Vector2(ColW[5], rowH),
+                new Vector2(tableLeft + ColX[5], rowY));
+            _cardObjects.Add(takenGo.gameObject);
+
+            var deathColor = p.Deaths > 0 ? AccentRed : LabelColor;
+            var deathGo = CreateTableText(_cardContainer, $"Deaths{i}", p.Deaths.ToString(CultureInfo.InvariantCulture), 11, deathColor,
+                TextAlignmentOptions.Right, new Vector2(ColW[6], rowH),
+                new Vector2(tableLeft + ColX[6], rowY));
+            _cardObjects.Add(deathGo.gameObject);
+        }
+    }
+
+    private static TextMeshProUGUI CreateTableText(
+        GameObject parent, string name, string text,
+        int fontSize, Color color, TextAlignmentOptions alignment,
+        Vector2 size, Vector2 position)
     {
         var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
+        go.transform.SetParent(parent.transform, false);
         var rt = go.AddComponent<RectTransform>();
         rt.anchorMin = new Vector2(0.5f, 0.5f);
         rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0f, 0.5f);
         rt.sizeDelta = size;
         rt.anchoredPosition = position;
+
         var tmp = go.AddComponent<TextMeshProUGUI>();
-        var font = FindGameFont();
+        var font = InfiniHud.GetGameFont();
         if (font != null) tmp.font = font;
         tmp.text = text;
         tmp.fontSize = fontSize;
@@ -365,212 +652,35 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
         return tmp;
     }
 
-    private static Image AddImage(Transform parent, string name, Color color, Vector2 size, Vector2 position)
+    private static Sprite CreateColorSprite(Color color)
     {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        var rt = go.AddComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 0.5f);
-        rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = size;
-        rt.anchoredPosition = position;
-        var img = go.AddComponent<Image>();
-        img.sprite = CreateColorSprite(color);
-        img.color = Color.white;
-        img.raycastTarget = false;
-        return img;
+        var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        tex.SetPixel(0, 0, color);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
     }
 
-    private static void EnsureCanvas()
+    internal static string GetPlayerId(PlayerAvatar? avatar)
     {
-        if (_canvasRoot != null && _panelRoot != null) return;
-
-        // Standalone overlay canvas — survives scene loads (like Empress ToolKit)
-        _canvasRoot = new GameObject("InfiniEndSummaryCanvas");
-        UnityEngine.Object.DontDestroyOnLoad(_canvasRoot);
-        _canvasRoot.layer = LayerMask.NameToLayer("UI");
-        var canvas = _canvasRoot.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 32767;
-        _canvasRoot.AddComponent<CanvasScaler>();
-        _canvasRoot.AddComponent<GraphicRaycaster>();
-
-        // Center panel 800x560
-        _panelRoot = new GameObject("Panel");
-        _panelRoot.transform.SetParent(_canvasRoot.transform, false);
-        var panelRt = _panelRoot.AddComponent<RectTransform>();
-        panelRt.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRt.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRt.pivot = new Vector2(0.5f, 0.5f);
-        panelRt.sizeDelta = new Vector2(800f, 560f);
-        panelRt.anchoredPosition = Vector2.zero;
-
-        var panelT = _panelRoot.transform;
-
-        // BG + accent
-        AddImage(panelT, "BG", new Color(0.02f, 0.02f, 0.02f, 0.95f), new Vector2(800f, 560f), Vector2.zero);
-        AddImage(panelT, "Accent", new Color(0.34f, 0.78f, 1f, 0.95f), new Vector2(4f, 560f), new Vector2(-398f, 0f));
-
-        // Title + subtitle
-        AddText(panelT, "Title", "Infini Run Report", 20, Color.white,
-            TextAlignmentOptions.Left, new Vector2(760f, 28f), new Vector2(-370f, 254f));
-        AddText(panelT, "Subtitle", "Level results and player stats.", 12,
-            new Color(0.66f, 0.72f, 0.70f), TextAlignmentOptions.Left, new Vector2(760f, 18f), new Vector2(-370f, 232f));
-
-        // 5 stat tiles
-        var tileBlue = new Color(0.34f, 0.78f, 1f, 0.95f);
-        var tileOrange = new Color(1f, 0.52f, 0.28f, 0.95f);
-        var tileBg = new Color(0.07f, 0.07f, 0.07f, 0.98f);
-        var labelColor = new Color(0.42f, 0.82f, 1f);
-        const float tileW = 132f, tileH = 50f, tileGap = 8f, tileY = 188f;
-        float tile0X = -(tileW * 2 + tileGap * 2 + tileW / 2f);
-
-        for (int i = 0; i < 5; i++)
-        {
-            float cx = tile0X + i * (tileW + tileGap);
-            string tileName = i switch { 0 => "Time", 1 => "Extracted", 2 => "Lost", 3 => "Kills", _ => "Players" };
-            string tileLabel = i switch { 0 => "TIME", 1 => "EXTRACTED", 2 => "LOST", 3 => "KILLS", _ => "PLAYERS" };
-            Color accentColor = i == 2 ? tileOrange : tileBlue;
-
-            AddImage(panelT, $"{tileName}BG", tileBg, new Vector2(tileW, tileH), new Vector2(cx, tileY));
-            AddImage(panelT, $"{tileName}Accent", accentColor, new Vector2(tileW, 3f), new Vector2(cx, tileY - tileH * 0.5f + 1.5f));
-            AddText(panelT, $"{tileName}Label", tileLabel, 11, labelColor,
-                TextAlignmentOptions.Left, new Vector2(tileW - 16f, 14f), new Vector2(cx - 4f, tileY + tileH * 0.5f - 14f));
-            var valueText = AddText(panelT, $"{tileName}Value", "", 15, Color.white,
-                TextAlignmentOptions.Left, new Vector2(tileW - 16f, 22f), new Vector2(cx - 4f, tileY - 5f));
-
-            switch (i)
-            {
-                case 0: _tileTimeValue = valueText; break;
-                case 1: _tileExtractedValue = valueText; break;
-                case 2: _tileLostValue = valueText; break;
-                case 3: _tileKillsValue = valueText; break;
-                case 4: _tilePlayersValue = valueText; break;
-            }
-        }
-
-        // Column headers
-        const float headerY = 130f;
-        AddText(panelT, "HdrPlayer",   "PLAYER",    11, labelColor, TextAlignmentOptions.Left, new Vector2(170f, 16f), new Vector2(-340f, headerY));
-        AddText(panelT, "HdrValue",    "VALUE",     11, labelColor, TextAlignmentOptions.Left, new Vector2(92f,  16f), new Vector2(-166f, headerY));
-        AddText(panelT, "HdrLost",     "LOST",      11, labelColor, TextAlignmentOptions.Left, new Vector2(78f,  16f), new Vector2(-70f,  headerY));
-        AddText(panelT, "HdrKills",    "KILLS",     11, labelColor, TextAlignmentOptions.Left, new Vector2(52f,  16f), new Vector2(12f,   headerY));
-        AddText(panelT, "HdrEnemyDmg", "ENEMY DMG", 11, labelColor, TextAlignmentOptions.Left, new Vector2(86f,  16f), new Vector2(68f,   headerY));
-        AddText(panelT, "HdrTaken",    "TAKEN",     11, labelColor, TextAlignmentOptions.Left, new Vector2(70f,  16f), new Vector2(158f,  headerY));
-        AddText(panelT, "HdrDeaths",   "DEATHS",    11, labelColor, TextAlignmentOptions.Left, new Vector2(60f,  16f), new Vector2(232f,  headerY));
-
-        // Row container
-        _rowContainer = new GameObject("RowContainer");
-        _rowContainer.transform.SetParent(panelT, false);
-        var rcRt = _rowContainer.AddComponent<RectTransform>();
-        rcRt.anchorMin = new Vector2(0.5f, 0.5f);
-        rcRt.anchorMax = new Vector2(0.5f, 0.5f);
-        rcRt.pivot = new Vector2(0.5f, 0.5f);
-        rcRt.sizeDelta = new Vector2(800f, 560f);
-        rcRt.anchoredPosition = Vector2.zero;
-
-        // Close hint
-        var reopenKeyName = _reopenKey?.Value.MainKey.ToString() ?? "F8";
-        AddText(panelT, "CloseHint", $"Press {reopenKeyName} or ESC to close", 11,
-            new Color(0.66f, 0.72f, 0.70f), TextAlignmentOptions.Right, new Vector2(300f, 16f), new Vector2(250f, -254f));
-
-        _panelRoot.SetActive(false);
-        Log.Debug("Standalone EndSummary canvas created");
-    }
-
-    private static void PopulatePlayerRows(Summary summary)
-    {
-        if (_rowContainer == null) return;
-
-        foreach (var rowTexts in _playerRows)
-        {
-            if (rowTexts.Length > 0 && rowTexts[0] != null)
-            {
-                var parent = rowTexts[0].transform.parent?.gameObject;
-                if (parent != null) UnityEngine.Object.Destroy(parent);
-            }
-        }
-        _playerRows.Clear();
-
-        var rowBgColor = new Color(0.07f, 0.07f, 0.07f, 0.98f);
-        var rowTextColor = new Color(0.9f, 0.94f, 0.92f);
-
-        var sorted = summary.Players
-            .OrderByDescending(p => p.ValueExtracted)
-            .ThenBy(p => p.Id, StringComparer.Ordinal)
-            .ToList();
-
-        float startY = 108f;
-        float rowHeight = 28f;
-
-        for (int i = 0; i < sorted.Count; i++)
-        {
-            var p = sorted[i];
-            float ry = startY - i * rowHeight;
-
-            var rowGo = new GameObject($"Row{i}");
-            rowGo.transform.SetParent(_rowContainer.transform, false);
-            var rowRt = rowGo.AddComponent<RectTransform>();
-            rowRt.anchorMin = new Vector2(0.5f, 0.5f);
-            rowRt.anchorMax = new Vector2(0.5f, 0.5f);
-            rowRt.pivot = new Vector2(0.5f, 0.5f);
-            rowRt.sizeDelta = new Vector2(756f, rowHeight - 2f);
-            rowRt.anchoredPosition = new Vector2(0f, ry);
-
-            var rowImg = rowGo.AddComponent<Image>();
-            rowImg.sprite = CreateColorSprite(rowBgColor);
-            rowImg.color = Color.white;
-            rowImg.raycastTarget = false;
-
-            var colXs = new float[] { -340f, -166f, -70f, 12f, 68f, 158f, 232f };
-            var colWidths = new float[] { 170f, 92f, 78f, 52f, 86f, 70f, 60f };
-            var colTexts = new string[]
-            {
-                p.Id,
-                FormatCurrency(p.ValueExtracted),
-                FormatCurrency(p.ValueLost),
-                p.Kills.ToString(CultureInfo.InvariantCulture),
-                p.EnemyDamage.ToString("N0", CultureInfo.InvariantCulture),
-                p.DamageTaken.ToString("N0", CultureInfo.InvariantCulture),
-                p.Deaths.ToString(CultureInfo.InvariantCulture)
-            };
-
-            var rowTextsArr = new TextMeshProUGUI[7];
-            for (int c = 0; c < 7; c++)
-            {
-                var cellGo = new GameObject($"Row{i}.Col{c}");
-                cellGo.transform.SetParent(_rowContainer.transform, false);
-                var cellRt = cellGo.AddComponent<RectTransform>();
-                cellRt.anchorMin = new Vector2(0.5f, 0.5f);
-                cellRt.anchorMax = new Vector2(0.5f, 0.5f);
-                cellRt.pivot = new Vector2(0f, 0.5f);
-                cellRt.sizeDelta = new Vector2(colWidths[c], rowHeight - 2f);
-                cellRt.anchoredPosition = new Vector2(colXs[c], ry);
-
-                var tmp = cellGo.AddComponent<TextMeshProUGUI>();
-                var font = FindGameFont();
-                if (font != null) tmp.font = font;
-                tmp.text = colTexts[c];
-                tmp.fontSize = 12;
-                tmp.color = rowTextColor;
-                tmp.alignment = TextAlignmentOptions.Left;
-                tmp.enableWordWrapping = false;
-                tmp.overflowMode = TextOverflowModes.Overflow;
-                tmp.raycastTarget = false;
-                rowTextsArr[c] = tmp;
-            }
-            _playerRows.Add(rowTextsArr);
-        }
-    }
-
-    private static string GetPlayerId(PlayerAvatar? avatar)
-    {
-        if (avatar == null || PlayerNameRef == null || SteamIdRef == null) return "unknown";
+        if (avatar == null || PlayerNameRef == null || SteamIdRef == null) return "Unattributed";
         var name = PlayerNameRef(avatar);
         if (!string.IsNullOrWhiteSpace(name)) return name.Trim();
         var steam = SteamIdRef(avatar);
-        return string.IsNullOrWhiteSpace(steam) ? "unknown" : steam.Trim();
+        return string.IsNullOrWhiteSpace(steam) ? "Unattributed" : steam.Trim();
+    }
+
+    private static string GetGrabberPlayerId(PhysGrabObject? grab)
+    {
+        if (grab == null || LastPlayerGrabbingRef == null) return "Unattributed";
+        var id = grab.GetInstanceID();
+        var avatar = LastPlayerGrabbingRef(grab);
+        var playerId = GetPlayerId(avatar);
+        if (playerId != "Unattributed")
+        {
+            GrabberNameCache[id] = playerId;
+            return playerId;
+        }
+        return GrabberNameCache.TryGetValue(id, out var cached) ? cached : "Unattributed";
     }
 
     private static IEnumerable<KeyValuePair<string, float>> GetValuableWeights(ValuableObject valuable)
@@ -580,20 +690,72 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
         var impact = ValuableImpactRef(valuable);
         var cart = impact == null ? null : CurrentCartRef(impact);
         var cartSnapshots = CartSnapshotsRef(valuable);
-        if (cart != null && cartSnapshots != null && cartSnapshots.TryGetValue(cart, out var cartWeights) && cartWeights != null)
-            return ConvertGrabberWeights(cartWeights);
-        var grabbedTime = PlayerGrabbedTimeRef(valuable);
-        return grabbedTime != null ? ConvertGrabberWeights(grabbedTime) : Array.Empty<KeyValuePair<string, float>>();
+
+        Dictionary<PhysGrabber, float>? liveSource = null;
+
+        if (cartSnapshots != null && cartSnapshots.Count > 0)
+        {
+            if (cart != null && cartSnapshots.TryGetValue(cart, out var currentCartWeights) && currentCartWeights != null)
+            {
+                liveSource = currentCartWeights;
+            }
+            else
+            {
+                float bestTotal = 0f;
+                foreach (var entry in cartSnapshots)
+                {
+                    if (entry.Value == null) continue;
+                    float total = 0f;
+                    foreach (var t in entry.Value.Values) total += t;
+                    if (total > bestTotal)
+                    {
+                        bestTotal = total;
+                        liveSource = entry.Value;
+                    }
+                }
+            }
+        }
+
+        liveSource ??= PlayerGrabbedTimeRef(valuable);
+        if (liveSource == null || liveSource.Count == 0)
+        {
+            var id = valuable.GetInstanceID();
+            if (ValuableGrabWeightCache.TryGetValue(id, out var cached) && cached.Count > 0)
+                return cached.Select(kv => new KeyValuePair<string, float>(kv.Key, kv.Value));
+            return Array.Empty<KeyValuePair<string, float>>();
+        }
+
+        return MergeWithCachedWeights(valuable.GetInstanceID(), liveSource);
     }
 
-    private static IEnumerable<KeyValuePair<string, float>> ConvertGrabberWeights(Dictionary<PhysGrabber, float> weights)
+    private static IEnumerable<KeyValuePair<string, float>> MergeWithCachedWeights(int valuableId, Dictionary<PhysGrabber, float> liveWeights)
     {
-        foreach (var pair in weights)
+        var resolved = new Dictionary<string, float>(StringComparer.Ordinal);
+
+        foreach (var pair in liveWeights)
         {
             if (pair.Key == null) continue;
-            var id = GetPlayerId(GrabberAvatarRef == null ? null : GrabberAvatarRef(pair.Key));
-            yield return new KeyValuePair<string, float>(id, pair.Value);
+            var avatar = GrabberAvatarRef == null ? null : GrabberAvatarRef(pair.Key);
+            var id = GetPlayerId(avatar);
+            if (id != "Unattributed")
+                GrabberNameCache[pair.Key.GetInstanceID()] = id;
+            if (resolved.TryGetValue(id, out var existing))
+                resolved[id] = existing + pair.Value;
+            else
+                resolved[id] = pair.Value;
         }
+
+        if (ValuableGrabWeightCache.TryGetValue(valuableId, out var cached))
+        {
+            foreach (var kv in cached)
+            {
+                if (kv.Key == "Unattributed") continue;
+                if (!resolved.ContainsKey(kv.Key))
+                    resolved[kv.Key] = kv.Value;
+            }
+        }
+
+        return resolved.Select(kv => new KeyValuePair<string, float>(kv.Key, kv.Value));
     }
 
     private static IReadOnlyList<KeyValuePair<string, int>> AllocateByWeights(IEnumerable<KeyValuePair<string, float>> playerWeights, int totalValue)
@@ -629,7 +791,7 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
         return results;
     }
 
-    private static string NormalizeId(string id) => string.IsNullOrWhiteSpace(id) ? "unknown" : id.Trim();
+    private static string NormalizeId(string id) => string.IsNullOrWhiteSpace(id) ? "Unattributed" : id.Trim();
 
     private static string FormatCurrency(int v) => "$" + Math.Max(0, v).ToString("N0", CultureInfo.InvariantCulture);
     private static string FormatTime(float s) { var t = (int)Math.Floor(Math.Max(0, s)); return $"{t / 60:00}:{t % 60:00}"; }
@@ -643,7 +805,7 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
         return sb.ToString();
     }
 
-    private sealed class PlayerStats
+    internal sealed class PlayerStats
     {
         public string Id = "";
         public int Kills;
@@ -654,7 +816,7 @@ public sealed class InfiniEndScreenSummaryPlugin : BaseUnityPlugin
         public int DamageTaken;
     }
 
-    private sealed class Summary
+    internal sealed class Summary
     {
         public float ElapsedSeconds;
         public List<PlayerStats> Players = new();

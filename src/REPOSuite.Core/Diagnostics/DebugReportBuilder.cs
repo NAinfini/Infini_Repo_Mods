@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using REPOSuite.Core.Logging;
+using REPOSuite.Core.Runtime;
 
 namespace REPOSuite.Core.Diagnostics;
 
@@ -10,6 +11,7 @@ public sealed class DebugReportBuilder
     private readonly List<string> _enabledModules = new();
     private readonly List<string> _disabledModules = new();
     private readonly List<string> _installedPlugins = new();
+    private readonly List<RuntimeCallbackFailure> _runtimeCallbackFailures = new();
     private SuiteLogger? _logger;
     private string _suiteVersion = "unknown";
     private string _gameVersion = "unknown";
@@ -70,6 +72,18 @@ public sealed class DebugReportBuilder
         return this;
     }
 
+    public DebugReportBuilder WithRuntimeCallbackFailures(RuntimeCallbackFailureTracker tracker)
+    {
+        if (tracker is null)
+        {
+            throw new ArgumentNullException(nameof(tracker));
+        }
+
+        _runtimeCallbackFailures.Clear();
+        _runtimeCallbackFailures.AddRange(tracker.GetRecentFailures());
+        return this;
+    }
+
     public string Build()
     {
         var builder = new StringBuilder();
@@ -119,6 +133,21 @@ public sealed class DebugReportBuilder
             foreach (var plugin in _installedPlugins)
             {
                 builder.AppendLine($"- {plugin}");
+            }
+        }
+
+        builder.AppendLine();
+        builder.AppendLine("Runtime Callback Failures:");
+
+        if (_runtimeCallbackFailures.Count == 0)
+        {
+            builder.AppendLine("- none");
+        }
+        else
+        {
+            foreach (var failure in _runtimeCallbackFailures)
+            {
+                builder.AppendLine($"- {failure.Phase} {failure.Handler} {failure.ExceptionType} x{failure.Count}: {failure.Message}");
             }
         }
 

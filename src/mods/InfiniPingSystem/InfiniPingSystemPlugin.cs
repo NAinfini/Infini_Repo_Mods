@@ -83,8 +83,10 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
         public GameObject Root = null!;
         public Image BgImage = null!;
         public Image AccentImage = null!;
+        public Image ArrowImage = null!;
         public TextMeshProUGUI TypeText = null!;
-        public TextMeshProUGUI MetaText = null!;
+        public TextMeshProUGUI DistText = null!;
+        public TextMeshProUGUI OwnerText = null!;
         public CanvasGroup Group = null!;
     }
 
@@ -175,21 +177,23 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
 
         if (!_callbackRegistered)
         {
+            if (PhotonNetwork.NetworkingClient == null) goto skipCallback;
             try
             {
-                if (PhotonNetwork.NetworkingClient != null)
-                {
-                    PhotonNetwork.AddCallbackTarget(EventCallback);
-                    _callbackRegistered = true;
-                    Log.Debug("Photon event callback registered");
-                }
+                PhotonNetwork.AddCallbackTarget(EventCallback);
+                _callbackRegistered = true;
+                Log.Debug("Photon event callback registered");
             }
             catch (Exception ex)
             {
                 Log.Error("Failed to register Photon callback", ex);
-                _callbackRegistered = true;
             }
         }
+        else if (PhotonNetwork.NetworkingClient == null)
+        {
+            _callbackRegistered = false;
+        }
+        skipCallback:
 
         TickWorldPings();
 
@@ -562,17 +566,19 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
             return _markerPool[index];
 
         var marker = new PingMarkerUI();
+        var font = InfiniHud.GetGameFont();
 
         marker.Root = new GameObject($"PingMarker_{index}");
         marker.Root.transform.SetParent(_markerPanel!.Root.transform, false);
         var rootRt = marker.Root.AddComponent<RectTransform>();
-        rootRt.sizeDelta = new Vector2(160f, 38f);
+        rootRt.sizeDelta = new Vector2(140f, 48f);
         rootRt.pivot = new Vector2(0.5f, 0f);
         rootRt.anchorMin = Vector2.zero;
         rootRt.anchorMax = Vector2.zero;
 
         marker.Group = marker.Root.AddComponent<CanvasGroup>();
 
+        // Background
         var bgObj = new GameObject("BG");
         bgObj.transform.SetParent(marker.Root.transform, false);
         var bgRt = bgObj.AddComponent<RectTransform>();
@@ -582,41 +588,83 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
         bgRt.offsetMax = Vector2.zero;
         marker.BgImage = bgObj.AddComponent<Image>();
         marker.BgImage.color = MarkerBgColor;
+        marker.BgImage.raycastTarget = false;
 
+        // Left accent stripe
         var accentObj = new GameObject("Accent");
         accentObj.transform.SetParent(marker.Root.transform, false);
         var accentRt = accentObj.AddComponent<RectTransform>();
         accentRt.anchorMin = Vector2.zero;
         accentRt.anchorMax = new Vector2(0f, 1f);
         accentRt.offsetMin = Vector2.zero;
-        accentRt.offsetMax = new Vector2(4f, 0f);
+        accentRt.offsetMax = new Vector2(3f, 0f);
         marker.AccentImage = accentObj.AddComponent<Image>();
+        marker.AccentImage.raycastTarget = false;
 
+        // Bottom arrow (triangle indicator pointing down)
+        var arrowObj = new GameObject("Arrow");
+        arrowObj.transform.SetParent(marker.Root.transform, false);
+        var arrowRt = arrowObj.AddComponent<RectTransform>();
+        arrowRt.anchorMin = new Vector2(0.5f, 0f);
+        arrowRt.anchorMax = new Vector2(0.5f, 0f);
+        arrowRt.pivot = new Vector2(0.5f, 1f);
+        arrowRt.sizeDelta = new Vector2(10f, 6f);
+        arrowRt.anchoredPosition = new Vector2(0f, 0f);
+        marker.ArrowImage = arrowObj.AddComponent<Image>();
+        marker.ArrowImage.color = MarkerBgColor;
+        marker.ArrowImage.raycastTarget = false;
+
+        // Ping type label — top row, colored by type
         var typeObj = new GameObject("TypeText");
         typeObj.transform.SetParent(marker.Root.transform, false);
         var typeRt = typeObj.AddComponent<RectTransform>();
-        typeRt.anchorMin = new Vector2(0f, 0.5f);
-        typeRt.anchorMax = Vector2.one;
+        typeRt.anchorMin = new Vector2(0f, 0.55f);
+        typeRt.anchorMax = new Vector2(0.6f, 1f);
         typeRt.offsetMin = new Vector2(10f, 0f);
-        typeRt.offsetMax = new Vector2(-4f, 0f);
+        typeRt.offsetMax = new Vector2(0f, -3f);
         marker.TypeText = typeObj.AddComponent<TextMeshProUGUI>();
+        if (font != null) marker.TypeText.font = font;
         marker.TypeText.fontSize = 13;
+        marker.TypeText.fontStyle = FontStyles.Bold;
         marker.TypeText.color = Color.white;
         marker.TypeText.alignment = TextAlignmentOptions.Left;
+        marker.TypeText.enableWordWrapping = false;
         marker.TypeText.overflowMode = TextOverflowModes.Ellipsis;
+        marker.TypeText.raycastTarget = false;
 
-        var metaObj = new GameObject("MetaText");
-        metaObj.transform.SetParent(marker.Root.transform, false);
-        var metaRt = metaObj.AddComponent<RectTransform>();
-        metaRt.anchorMin = Vector2.zero;
-        metaRt.anchorMax = new Vector2(1f, 0.5f);
-        metaRt.offsetMin = new Vector2(10f, 0f);
-        metaRt.offsetMax = new Vector2(-4f, 0f);
-        marker.MetaText = metaObj.AddComponent<TextMeshProUGUI>();
-        marker.MetaText.fontSize = 11;
-        marker.MetaText.color = new Color(0.82f, 0.88f, 0.86f, 0.95f);
-        marker.MetaText.alignment = TextAlignmentOptions.Left;
-        marker.MetaText.overflowMode = TextOverflowModes.Ellipsis;
+        // Distance — top row, right-aligned
+        var distObj = new GameObject("DistText");
+        distObj.transform.SetParent(marker.Root.transform, false);
+        var distRt = distObj.AddComponent<RectTransform>();
+        distRt.anchorMin = new Vector2(0.55f, 0.55f);
+        distRt.anchorMax = Vector2.one;
+        distRt.offsetMin = new Vector2(0f, 0f);
+        distRt.offsetMax = new Vector2(-8f, -3f);
+        marker.DistText = distObj.AddComponent<TextMeshProUGUI>();
+        if (font != null) marker.DistText.font = font;
+        marker.DistText.fontSize = 12;
+        marker.DistText.color = new Color(0.75f, 0.80f, 0.83f, 0.95f);
+        marker.DistText.alignment = TextAlignmentOptions.Right;
+        marker.DistText.enableWordWrapping = false;
+        marker.DistText.overflowMode = TextOverflowModes.Overflow;
+        marker.DistText.raycastTarget = false;
+
+        // Owner name — bottom row, dimmer
+        var ownerObj = new GameObject("OwnerText");
+        ownerObj.transform.SetParent(marker.Root.transform, false);
+        var ownerRt = ownerObj.AddComponent<RectTransform>();
+        ownerRt.anchorMin = Vector2.zero;
+        ownerRt.anchorMax = new Vector2(1f, 0.5f);
+        ownerRt.offsetMin = new Vector2(10f, 2f);
+        ownerRt.offsetMax = new Vector2(-8f, 0f);
+        marker.OwnerText = ownerObj.AddComponent<TextMeshProUGUI>();
+        if (font != null) marker.OwnerText.font = font;
+        marker.OwnerText.fontSize = 10;
+        marker.OwnerText.color = new Color(0.55f, 0.60f, 0.64f, 0.9f);
+        marker.OwnerText.alignment = TextAlignmentOptions.Left;
+        marker.OwnerText.enableWordWrapping = false;
+        marker.OwnerText.overflowMode = TextOverflowModes.Ellipsis;
+        marker.OwnerText.raycastTarget = false;
 
         _markerPool.Add(marker);
         return marker;
@@ -625,7 +673,10 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
     private static void HideAllMarkers()
     {
         foreach (var m in _markerPool)
-            m.Root.SetActive(false);
+        {
+            if (m.Root != null)
+                m.Root.SetActive(false);
+        }
     }
 
     private static void UpdateMarkers()
@@ -641,6 +692,7 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
         var camera = GetCamera()!;
         var now = Time.time;
         var activeIndex = 0;
+        var parentRt = _markerPanel.Root.transform as RectTransform;
 
         foreach (var ping in WorldPings)
         {
@@ -650,14 +702,28 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
             if (screen.z <= 0) continue;
 
             var marker = GetOrCreateMarkerUI(activeIndex);
+            if (marker.Root == null) continue;
             var rt = (RectTransform)marker.Root.transform;
-            rt.anchoredPosition = new Vector2(screen.x, screen.y);
+
+            if (parentRt != null &&
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    parentRt, new Vector2(screen.x, screen.y), null, out var localPoint))
+            {
+                rt.anchoredPosition = new Vector2(localPoint.x, localPoint.y + 12f);
+            }
+            else
+            {
+                rt.anchoredPosition = new Vector2(screen.x, screen.y + 12f);
+            }
 
             var distance = Vector3.Distance(camera.transform.position, position);
             var remaining = ping.ExpiresAt - now;
             var alpha = Mathf.Clamp(remaining / Mathf.Min(1.5f, ping.DurationSeconds), 0.25f, 1f);
             var distanceFade = Mathf.Clamp01(1f - distance / 120f);
             alpha *= Mathf.Max(0.4f, distanceFade);
+
+            var scale = Mathf.Lerp(0.7f, 1f, Mathf.Clamp01(1f - distance / 80f));
+            rt.localScale = new Vector3(scale, scale, 1f);
 
             var accentColor = GetMarkerColor(ping.PingType);
             var age = ping.DurationSeconds - remaining;
@@ -669,15 +735,20 @@ public sealed class InfiniPingSystemPlugin : BaseUnityPlugin
 
             marker.Group.alpha = alpha;
             marker.TypeText.text = ping.PingType;
-            var distText = ((int)Math.Round(Math.Max(0, distance))).ToString(CultureInfo.InvariantCulture) + "m";
-            marker.MetaText.text = $"{ping.OwnerName}  {distText}";
+            marker.TypeText.color = accentColor;
+            marker.DistText.text = ((int)Math.Round(Math.Max(0, distance))).ToString(CultureInfo.InvariantCulture) + "m";
+            marker.OwnerText.text = ping.OwnerName;
             marker.AccentImage.color = accentColor;
+            marker.ArrowImage.color = new Color(MarkerBgColor.r, MarkerBgColor.g, MarkerBgColor.b, MarkerBgColor.a * alpha);
             marker.Root.SetActive(true);
             activeIndex++;
         }
 
         for (var i = activeIndex; i < _markerPool.Count; i++)
-            _markerPool[i].Root.SetActive(false);
+        {
+            if (_markerPool[i].Root != null)
+                _markerPool[i].Root.SetActive(false);
+        }
     }
 
     private static Color GetMarkerColor(string typeText) => typeText switch

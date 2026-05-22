@@ -2,9 +2,11 @@ using System;
 using System.Runtime.CompilerServices;
 using BepInEx;
 using BepInEx.Configuration;
+using ExitGames.Client.Photon;
 using HarmonyLib;
 using InfiniCore;
 using Photon.Pun;
+using Photon.Realtime;
 using UnityEngine;
 
 namespace InfiniStaminaRegen;
@@ -18,6 +20,10 @@ public sealed class InfiniStaminaRegenPlugin : BaseUnityPlugin
     public const string PluginVersion = "0.1.0";
 
     internal static InfiniLog Log { get; private set; } = null!;
+
+    private const byte StaminaUpdateEventCode = 74;
+    private static bool _callbackRegistered;
+    private static readonly IOnEventCallback EventCallback = new StaminaEventCallback();
 
     private static readonly ConditionalWeakTable<PlayerController, RegenState> States = new();
     private static ConfigEntry<bool>? _enabled;
@@ -65,10 +71,13 @@ public sealed class InfiniStaminaRegenPlugin : BaseUnityPlugin
             return;
         }
 
-        var isLocal = ReferenceEquals(PlayerController.instance, controller);
-        if (PhotonNetwork.InRoom && !isLocal) return;
+        if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
 
-        if (DeadSetRef != null && PlayerAvatar.instance != null && DeadSetRef(PlayerAvatar.instance)) return;
+        if (DeadSetRef != null)
+        {
+            var avatar = controller.playerAvatarScript;
+            if (avatar != null && DeadSetRef(avatar)) return;
+        }
 
         var state = States.GetOrCreateValue(controller);
         var current = controller.EnergyCurrent;
@@ -92,7 +101,66 @@ public sealed class InfiniStaminaRegenPlugin : BaseUnityPlugin
         var rampFactor = 1f + (_rampMax!.Value - 1f) * Mathf.Clamp01(rampTime / rampDuration);
 
         var regen = _regenPerSecond!.Value * rampFactor * clampedDt;
-        controller.EnergyCurrent = Mathf.Min(max, current + regen);
+        var newEnergy = Mathf.Min(max, current + regen);
+        controller.EnergyCurrent = newEnergy;
+
+        if (PhotonNetwork.InRoom && controller != PlayerController.instance)
+            BroadcastStamina(controller, newEnergy);
+    }
+
+    internal static void EnsureCallback()
+    {
+        if (PhotonNetwork.NetworkingClient == null)
+        {
+            _callbackRegistered = false;
+            return;
+        }
+        if (_callbackRegistered) return;
+        PhotonNetwork.AddCallbackTarget(EventCallback);
+        _callbackRegistered = true;
+        Log.Debug("Photon stamina event callback registered");
+    }
+
+    private static void BroadcastStamina(PlayerController controller, float energy)
+    {
+        var avatar = controller.playerAvatarScript;
+        if (avatar == null) return;
+        var photonView = avatar.GetComponentInParent<PhotonView>()
+                      ?? avatar.GetComponent<PhotonView>();
+        if (photonView == null) return;
+
+        var data = new object[] { photonView.ViewID, energy };
+        PhotonNetwork.RaiseEvent(
+            StaminaUpdateEventCode,
+            data,
+            new RaiseEventOptions { Receivers = ReceiverGroup.Others },
+            SendOptions.SendUnreliable);
+    }
+
+    private static void HandleStaminaEvent(EventData photonEvent)
+    {
+        if (photonEvent.Code != StaminaUpdateEventCode) return;
+        if (photonEvent.CustomData is not object[] data || data.Length < 2) return;
+        if (data[0] is not int viewId || data[1] is not float energy) return;
+
+        var localController = PlayerController.instance;
+        if (localController == null) return;
+        var localAvatar = localController.playerAvatarScript;
+        if (localAvatar == null) return;
+        var localView = localAvatar.GetComponentInParent<PhotonView>()
+                     ?? localAvatar.GetComponent<PhotonView>();
+        if (localView == null || localView.ViewID != viewId) return;
+
+        localController.EnergyCurrent = energy;
+    }
+
+    private sealed class StaminaEventCallback : IOnEventCallback
+    {
+        public void OnEvent(EventData photonEvent)
+        {
+            try { HandleStaminaEvent(photonEvent); }
+            catch (Exception ex) { Log.Error("StaminaEvent callback failed", ex); }
+        }
     }
 
     private sealed class RegenState

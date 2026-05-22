@@ -68,9 +68,9 @@ public sealed class InfiniReviveHeadPlugin : BaseUnityPlugin
         var inTruck = InTruckRef != null && InTruckRef(roomCheck);
         var inExtraction = InExtractionRef != null && InExtractionRef(roomCheck);
 
-        if (inTruck && _reviveInTruck?.Value != true) return;
-        if (inExtraction && _reviveInExtraction?.Value != true) return;
-        if (!inTruck && !inExtraction) return;
+        var allowed = (inTruck && _reviveInTruck?.Value == true)
+                   || (inExtraction && _reviveInExtraction?.Value == true);
+        if (!allowed) return;
 
         var player = head.playerAvatar;
         if (player == null) return;

@@ -1,8 +1,8 @@
 {
   "name": "InfiniSharedTeamUpgrades",
-  "version_number": "0.1.0",
+  "version_number": "0.2.0",
   "website_url": "https://github.com/NAinfini/Infini_Repo_Mods",
-  "description": "Share upgrades across the whole team when one player buys. Syncs late joiners.",
+  "description": "Host-only shared team upgrades with auto-discovery, late join sync, and HUD notifications.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "NAinfini-InfiniCore-0.1.0"
